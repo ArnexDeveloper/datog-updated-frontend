@@ -288,6 +288,8 @@ const EnhancedCreateOrder: React.FC = () => {
   const [activeGarmentId, setActiveGarmentId] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [catalog, setCatalog] = useState<CatalogCategory[]>([]);
+  // which detailing/style groups are expanded, keyed `${productId}:${groupName}`
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
 
   // Load the editable product catalog; if it can't be fetched the form falls
   // back to the built-in lists above so ordering is never blocked.
@@ -793,31 +795,45 @@ const EnhancedCreateOrder: React.FC = () => {
       </label>
     );
 
+    // Each group is a collapsed row showing what's picked; click to expand the checkboxes.
     const renderGroup = (g: CatalogGroup) => {
       if (g.inputType !== 'boolean' && g.options.length === 0) return null;
       const chosen = selections[g.name] || [];
+      const key = `${product.id}:${g.name}`;
+      const isOpen = !!openGroups[key];
+      const toggleOpen = () => setOpenGroups(o => ({ ...o, [key]: !o[key] }));
+
       if (g.inputType === 'boolean') {
         const on = chosen.includes('Yes');
         return (
-          <div key={g.name} className="grid grid-cols-3 md:grid-cols-4 gap-2">
-            {box(g.name, g.name, on, () => setGroup(g.name, on ? [] : ['Yes']))}
-          </div>
+          <label key={g.name} className="flex items-center justify-between px-3 py-2 bg-white border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-100">
+            <span className="text-xs font-semibold text-gray-700">{g.name}</span>
+            <input type="checkbox" checked={on} onChange={() => setGroup(g.name, on ? [] : ['Yes'])} className="w-3.5 h-3.5" />
+          </label>
         );
       }
       return (
-        <div key={g.name}>
-          <div className="text-xs font-semibold text-gray-700 mb-1">
-            {g.name}{g.inputType === 'multi' && <span className="font-normal text-gray-400"> (select any)</span>}
-          </div>
-          <div className="grid grid-cols-3 md:grid-cols-4 gap-2">
-            {g.options.map(opt => {
-              const active = chosen.includes(opt);
-              return box(opt, opt, active, () => {
-                if (g.inputType === 'multi') setGroup(g.name, active ? chosen.filter(v => v !== opt) : [...chosen, opt]);
-                else setGroup(g.name, active ? [] : [opt]);
-              });
-            })}
-          </div>
+        <div key={g.name} className="bg-white border border-gray-200 rounded-lg">
+          <button type="button" onClick={toggleOpen} className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left">
+            <span className="text-xs font-semibold text-gray-700 flex-shrink-0">
+              {g.name}{g.inputType === 'multi' && <span className="font-normal text-gray-400"> (any)</span>}
+            </span>
+            <span className={`text-xs truncate ${chosen.length ? 'text-blue-700 font-medium' : 'text-gray-400'}`}>
+              {chosen.length ? chosen.join(', ') : 'None'}
+            </span>
+            <span className="text-gray-400 text-xs flex-shrink-0">{isOpen ? '▲' : '▼'}</span>
+          </button>
+          {isOpen && (
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-2 px-3 pb-3">
+              {g.options.map(opt => {
+                const active = chosen.includes(opt);
+                return box(opt, opt, active, () => {
+                  if (g.inputType === 'multi') setGroup(g.name, active ? chosen.filter(v => v !== opt) : [...chosen, opt]);
+                  else setGroup(g.name, active ? [] : [opt]);
+                });
+              })}
+            </div>
+          )}
         </div>
       );
     };
@@ -839,14 +855,14 @@ const EnhancedCreateOrder: React.FC = () => {
           </div>
         )}
         {detailing.length > 0 && (
-          <div className="p-3 rounded-lg border border-gray-200 bg-gray-50 space-y-3">
-            <div className="text-xs font-bold text-gray-800 uppercase tracking-wide">Detailing</div>
+          <div className="p-3 rounded-lg border border-gray-200 bg-gray-50 space-y-1.5">
+            <div className="text-xs font-bold text-gray-800 uppercase tracking-wide mb-1">Detailing</div>
             {detailing}
           </div>
         )}
         {style.length > 0 && (
-          <div className="p-3 rounded-lg border border-gray-200 bg-gray-50 space-y-3">
-            <div className="text-xs font-bold text-gray-800 uppercase tracking-wide">Style</div>
+          <div className="p-3 rounded-lg border border-gray-200 bg-gray-50 space-y-1.5">
+            <div className="text-xs font-bold text-gray-800 uppercase tracking-wide mb-1">Style</div>
             {style}
           </div>
         )}
