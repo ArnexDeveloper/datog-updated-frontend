@@ -783,9 +783,15 @@ const EnhancedCreateOrder: React.FC = () => {
     const setGroup = (group: string, values: string[]) =>
       updateProduct(product.id, 'selections', { ...selections, [group]: values });
 
-    const chip = (active: boolean) =>
-      `px-2.5 py-1 text-xs rounded-full border cursor-pointer select-none transition-colors ${
-        active ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-gray-300 text-gray-700 hover:border-blue-400'}`;
+    // Every option is a checkbox. "Pick one" groups still allow only one box
+    // checked at a time (ticking another moves the tick); "pick many" allow several.
+    const box = (key: string, label: string, active: boolean, onToggle: () => void) => (
+      <label key={key}
+        className={`flex items-center gap-1.5 p-2 rounded-lg cursor-pointer border ${active ? 'bg-blue-50 border-blue-400' : 'bg-white border-gray-200 hover:bg-gray-100'}`}>
+        <input type="checkbox" checked={active} onChange={onToggle} className="w-3.5 h-3.5" />
+        <span className="text-xs font-medium">{label}</span>
+      </label>
+    );
 
     const renderGroup = (g: CatalogGroup) => {
       if (g.inputType !== 'boolean' && g.options.length === 0) return null;
@@ -793,9 +799,8 @@ const EnhancedCreateOrder: React.FC = () => {
       if (g.inputType === 'boolean') {
         const on = chosen.includes('Yes');
         return (
-          <div key={g.name} className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-gray-700 w-32 flex-shrink-0">{g.name}</span>
-            <button type="button" className={chip(on)} onClick={() => setGroup(g.name, on ? [] : ['Yes'])}>{on ? 'Yes ✓' : 'Yes'}</button>
+          <div key={g.name} className="grid grid-cols-3 md:grid-cols-4 gap-2">
+            {box(g.name, g.name, on, () => setGroup(g.name, on ? [] : ['Yes']))}
           </div>
         );
       }
@@ -804,18 +809,13 @@ const EnhancedCreateOrder: React.FC = () => {
           <div className="text-xs font-semibold text-gray-700 mb-1">
             {g.name}{g.inputType === 'multi' && <span className="font-normal text-gray-400"> (select any)</span>}
           </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="grid grid-cols-3 md:grid-cols-4 gap-2">
             {g.options.map(opt => {
               const active = chosen.includes(opt);
-              return (
-                <button type="button" key={opt} className={chip(active)}
-                  onClick={() => {
-                    if (g.inputType === 'multi') setGroup(g.name, active ? chosen.filter(v => v !== opt) : [...chosen, opt]);
-                    else setGroup(g.name, active ? [] : [opt]);
-                  }}>
-                  {opt}
-                </button>
-              );
+              return box(opt, opt, active, () => {
+                if (g.inputType === 'multi') setGroup(g.name, active ? chosen.filter(v => v !== opt) : [...chosen, opt]);
+                else setGroup(g.name, active ? [] : [opt]);
+              });
             })}
           </div>
         </div>
