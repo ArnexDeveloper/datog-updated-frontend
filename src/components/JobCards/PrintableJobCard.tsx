@@ -181,8 +181,6 @@ export interface PrintableJob {
   notes?: string;
 }
 
-const fmtJobDate = (d?: string) => (d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
-
 interface PrintableJobCardProps {
   job: PrintableJob;
   lang?: Lang;
@@ -238,10 +236,6 @@ const PrintableJobCard = React.forwardRef<HTMLDivElement, PrintableJobCardProps>
           <strong>{t.garment}:</strong> {job.garment?.name} ({job.garment?.catalogType
             ? [job.garment.catalogType, job.garment.catalogVariant].filter(Boolean).join(' · ')
             : (lang === 'hi' ? (GARMENT_TYPE_HI[job.garment?.type || ''] || job.garment?.type) : job.garment?.type)})
-        </div>
-        <div>
-          <strong>{t.delivery}:</strong> {fmtJobDate(job.deliveryDate)}
-          {job.trialDate && <>&nbsp; <strong>{t.trial}:</strong> {fmtJobDate(job.trialDate)}</>}
         </div>
         <div>
           <strong>{t.qty}:</strong> {job.garment?.quantity} &nbsp;
