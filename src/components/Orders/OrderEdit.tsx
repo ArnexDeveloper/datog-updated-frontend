@@ -346,6 +346,11 @@ const OrderEdit: React.FC = () => {
           fit: g.fit || '',
           style: g.style || '',
           imageUrl: g.imageUrl || '',
+          // keep the product-catalog picks (otherwise saving an edit would wipe them)
+          catalogCategory: g.catalogCategory || undefined,
+          catalogType: g.catalogType || undefined,
+          catalogVariant: g.catalogVariant || undefined,
+          selections: g.selections || undefined,
           measurements: g.measurements || undefined
         })),
         packages: packagesWithUpdatedMeasurements.map(pkg => ({

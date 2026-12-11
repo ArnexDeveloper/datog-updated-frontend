@@ -6,6 +6,7 @@ import BillingTab from './BillingTab';
 import AppearanceTab from './AppearanceTab';
 import DataManagementTab from './DataManagementTab';
 import WhatsAppTab from './WhatsAppTab';
+import ProductCatalogTab from './ProductCatalogTab';
 import SystemInfoPanel from './SystemInfoPanel';
 import './Settings.css';
 
@@ -41,6 +42,7 @@ const Settings = () => {
     { id: 'billing', label: 'Billing', component: BillingTab },
     { id: 'appearance', label: 'Appearance', component: AppearanceTab },
     { id: 'data-management', label: 'Data Management', component: DataManagementTab },
+    { id: 'product-catalog', label: 'Product Catalog', component: ProductCatalogTab },
     { id: 'whatsapp', label: 'WhatsApp', component: WhatsAppTab },
   ];
 

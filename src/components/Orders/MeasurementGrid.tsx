@@ -89,10 +89,20 @@ const LONG_UPPERS = new Set([
 // 'lower_hip') — a row is N/A when its body part doesn't match the garment's.
 // An unclassified garment (not in any of the three sets above) shows every
 // row as applicable, matching the previous grid's fallback behaviour.
+// Product-catalog types (Settings > Product Catalog) carry their category's
+// body part ('lower' = Bottoms measurement form, 'upper' = Uppers/Waistcoats/
+// Blazers). The order form registers them here so every lookup below treats a
+// catalog type the same as the built-in garment names above.
+let CATALOG_BODY_PART: Record<string, 'upper' | 'lower'> = {};
+export function setCatalogBodyParts(map: Record<string, 'upper' | 'lower'>) {
+  CATALOG_BODY_PART = map;
+}
+
 export function isNACell(rowKey: string, garmentName: string): boolean {
   if (rowKey === 'notes') return false;
-  const isBottom = BOTTOM_GARMENTS.has(garmentName);
-  const isUpper  = SHORT_UPPERS.has(garmentName) || LONG_UPPERS.has(garmentName);
+  const catalogPart = CATALOG_BODY_PART[garmentName];
+  const isBottom = catalogPart ? catalogPart === 'lower' : BOTTOM_GARMENTS.has(garmentName);
+  const isUpper  = catalogPart ? catalogPart === 'upper' : (SHORT_UPPERS.has(garmentName) || LONG_UPPERS.has(garmentName));
   if (rowKey.startsWith('upper_')) return isBottom;
   if (rowKey.startsWith('lower_')) return isUpper;
   return false;
@@ -102,6 +112,7 @@ export function isNACell(rowKey: string, garmentName: string): boolean {
 // document can be tagged with the matching bodyPart. Unclassified garments
 // (not in any of the three sets) are treated as upper by default.
 export function getGarmentBodyPart(garmentName: string): 'upper' | 'lower' {
+  if (CATALOG_BODY_PART[garmentName]) return CATALOG_BODY_PART[garmentName];
   return BOTTOM_GARMENTS.has(garmentName) ? 'lower' : 'upper';
 }
 

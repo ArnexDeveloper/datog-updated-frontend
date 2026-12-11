@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, Plus, ShoppingBag, User, Check, Calendar, DollarSign, Ruler } from 'lucide-react';
 import { apiService } from '../../services/api';
-import MeasurementGrid, { GridColumn, GridData, getGarmentBodyPart } from './MeasurementGrid';
+import MeasurementGrid, { GridColumn, GridData, getGarmentBodyPart, setCatalogBodyParts } from './MeasurementGrid';
 import { validateTrialDate } from '../../utils/dateValidation';
 
 // ─── Static data ────────────────────────────────────────────────────────────
@@ -18,8 +18,8 @@ const PRODUCT_CATEGORIES = {
     items: ['Shirt', 'Kurta and Kurti', 'Kamize', 'Pathni', 'Jubba', 'Blouse', 'Shrags', 'Gown', 'Kaftan', 'Jacket', 'Froog', 'One Piece'],
     icon: '👔'
   },
-  WESTCOATS: {
-    name: 'Westcoats & Nehru Jackets',
+  WAISTCOATS: {
+    name: 'Waistcoats & Nehru Jackets',
     items: ['West Coat', 'Nehru', 'Shrug'],
     icon: '🦺'
   },
@@ -155,7 +155,28 @@ interface Product {
   customerFabricDetails: { description: string; type: string; color: string; quantity: number };
   accessories: string[]; measurements: Record<string, number>;
   specialInstructions: string; imageUrl?: string;
+  // Product-catalog picks (Category > Type > Variant + detailing/style options)
+  catalogCategory?: string; catalogVariant?: string;
+  selections?: Record<string, string[]>;
 }
+
+// Shape of GET /api/catalog (see Settings > Product Catalog)
+interface CatalogGroup { _id?: string; name: string; inputType: 'single' | 'multi' | 'boolean'; options: string[] }
+interface CatalogType { _id?: string; name: string; legacyType: string; variants: string[] }
+interface CatalogCategory {
+  _id: string; key: string; name: string; icon?: string; kind: 'garment' | 'accessory';
+  bodyPart: 'upper' | 'lower' | 'none'; types: CatalogType[];
+  detailingGroups: CatalogGroup[]; styleGroups: CatalogGroup[];
+}
+
+// Older Order garment-type ids -> the (narrower) Measurement.garmentType enum
+const LEGACY_TO_MEASUREMENT_TYPE: Record<string, string> = {
+  trousers: 'pant', pant: 'pant', pajamas: 'pajama', shalwars: 'salwar', dhoti: 'dhoti', skirts: 'skirt',
+  shirt: 'shirt', kurta: 'kurta', kurti: 'kurta', kamize: 'kurta', jubba: 'kurta', blouse: 'top',
+  shrags: 'jacket', gowne: 'dress', 'one-pec': 'dress', kaftan: 'dress', jacket: 'jacket',
+  waistcoat: 'waistcoat', nehru: 'waistcoat', shrug: 'jacket', blazer: 'blazer', jothpuri: 'suit',
+  sherwani: 'sherwani', 'over-coat': 'coat', 'trench-coat': 'coat', dupatta: 'dupatta'
+};
 
 interface PackageGarment {
   id: string; productName: string; productIco: string;
@@ -266,6 +287,42 @@ const EnhancedCreateOrder: React.FC = () => {
   const [activePackageId, setActivePackageId] = useState<string | null>(null);
   const [activeGarmentId, setActiveGarmentId] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [catalog, setCatalog] = useState<CatalogCategory[]>([]);
+
+  // Load the editable product catalog; if it can't be fetched the form falls
+  // back to the built-in lists above so ordering is never blocked.
+  useEffect(() => {
+    (apiService as any).getCatalog()
+      .then((res: any) => setCatalog(res?.data?.data || []))
+      .catch(() => setCatalog([]));
+  }, []);
+
+  // Category list used by the picker: catalog when available, else the static one.
+  const categoriesView = useMemo(() => {
+    if (catalog.length === 0) return PRODUCT_CATEGORIES as Record<string, { name: string; items: string[]; icon: string }>;
+    const out: Record<string, { name: string; items: string[]; icon: string }> = {};
+    catalog.forEach(c => { out[c.key] = { name: c.name, icon: c.icon || '📦', items: c.types.map(t => t.name) }; });
+    return out;
+  }, [catalog]);
+
+  const catalogTypeOf = (name: string, categoryKey?: string) => {
+    const cats = categoryKey ? catalog.filter(c => c.key === categoryKey) : catalog;
+    for (const c of cats) {
+      const t = c.types.find(x => x.name === name);
+      if (t) return { cat: c, type: t };
+    }
+    return null;
+  };
+
+  // Let the measurement grid know which catalog types are lower/upper body.
+  useEffect(() => {
+    const map: Record<string, 'upper' | 'lower'> = {};
+    catalog.forEach(c => {
+      if (c.bodyPart === 'none') return;
+      c.types.forEach(t => { map[t.name] = c.bodyPart as 'upper' | 'lower'; });
+    });
+    setCatalogBodyParts(map);
+  }, [catalog]);
   const [pickerSelected, setPickerSelected] = useState<string[]>([]);
   const [pickerPrice, setPickerPrice] = useState<number>(0);
   const [pickerQty, setPickerQty] = useState<number>(1);
@@ -311,14 +368,14 @@ const EnhancedCreateOrder: React.FC = () => {
 
   const getAllProducts = () => {
     const all: Array<{ name: string; category: string; categoryName: string }> = [];
-    Object.entries(PRODUCT_CATEGORIES).forEach(([key, cat]) => {
+    Object.entries(categoriesView).forEach(([key, cat]) => {
       cat.items.forEach(item => all.push({ name: item, category: key, categoryName: cat.name }));
     });
     return all;
   };
 
   const filteredProducts = selectedCategory
-    ? PRODUCT_CATEGORIES[selectedCategory as keyof typeof PRODUCT_CATEGORIES].items.filter(i => i.toLowerCase().includes(productSearch.toLowerCase()))
+    ? (categoriesView[selectedCategory]?.items || []).filter(i => i.toLowerCase().includes(productSearch.toLowerCase()))
     : getAllProducts().filter(p => p.name.toLowerCase().includes(productSearch.toLowerCase()));
 
   const groupedProducts = products.reduce((acc, p) => {
@@ -346,7 +403,8 @@ const EnhancedCreateOrder: React.FC = () => {
       id: `${Date.now()}-${Math.random()}`, name: productName, category: categoryKey,
       price: 0, quantity: 1, fabricSource: 'lounge', fabric: '', fabricUsed: 0,
       customerFabricDetails: { description: '', type: '', color: '', quantity: 0 },
-      accessories: [], measurements: {}, specialInstructions: '', imageUrl: ''
+      accessories: [], measurements: {}, specialInstructions: '', imageUrl: '',
+      catalogCategory: categoriesView[categoryKey]?.name, catalogVariant: '', selections: {}
     };
     setProducts([...products, np]);
     setActiveProductType(productName);
@@ -506,6 +564,7 @@ const EnhancedCreateOrder: React.FC = () => {
       });
     });
     products.forEach(p => {
+      if (p.category === 'ACCESSORIES') return; // accessories have no measurements
       cols.push({
         id: `indiv_${p.id}`,
         garmentName: p.name,
@@ -515,7 +574,7 @@ const EnhancedCreateOrder: React.FC = () => {
       });
     });
     return cols;
-  }, [packages, products]); // eslint-disable-line
+  }, [packages, products, catalog]); // eslint-disable-line
 
   const handleGridChange = (colId: string, key: string, value: string) => {
     setMeasurementGrid(prev => ({
@@ -529,6 +588,8 @@ const EnhancedCreateOrder: React.FC = () => {
   // ── Submit ──
 
   const mapToGarmentType = (name: string): string => {
+    const fromCatalog = catalogTypeOf(name);
+    if (fromCatalog) return LEGACY_TO_MEASUREMENT_TYPE[fromCatalog.type.legacyType] || 'other';
     const map: Record<string, string> = {
       'Trousers': 'pant', 'Pajamas': 'pajama', 'Shalwars': 'salwar', 'Dhoti': 'dhoti',
       'Arhems': 'other', 'Petticoats': 'other', 'Skirts': 'skirt', 'Garara': 'other', 'Sharara': 'other',
@@ -644,7 +705,17 @@ const EnhancedCreateOrder: React.FC = () => {
           const gridMeas = measurementGrid[colId] || {};
           const hasMeas = Object.values(gridMeas).some(v => v !== '' && v !== undefined);
           return {
-            type: mapToGarmentType(p.name), name: p.name, quantity: p.quantity, price: p.price,
+            type: (catalogTypeOf(p.name, p.category)?.type.legacyType) || mapToGarmentType(p.name),
+            name: p.name, quantity: p.quantity, price: p.price,
+            ...(catalogTypeOf(p.name, p.category) && {
+              category: p.category === 'ACCESSORIES' ? 'accessory' : 'garment',
+              catalogCategory: p.catalogCategory,
+              catalogType: p.name,
+              catalogVariant: p.catalogVariant || undefined,
+              selections: Object.entries(p.selections || {})
+                .filter(([, values]) => values.length > 0)
+                .map(([group, values]) => ({ group, values }))
+            }),
             specialInstructions: p.specialInstructions || '', fit: 'regular',
             fabricSource: p.fabricSource, accessories: p.accessories || [],
             imageUrl: p.imageUrl || '',
@@ -701,6 +772,87 @@ const EnhancedCreateOrder: React.FC = () => {
   };
 
   // ─── Render helpers ──────────────────────────────────────────────────────
+
+  // Variant + detailing + style pickers for a catalog product. Groups with no
+  // options are skipped entirely (the client may not have supplied values yet).
+  const renderCatalogOptions = (product: Product) => {
+    const found = catalogTypeOf(product.name, product.category);
+    if (!found || found.cat.kind === 'accessory') return null;
+    const { type, cat } = found;
+    const selections = product.selections || {};
+    const setGroup = (group: string, values: string[]) =>
+      updateProduct(product.id, 'selections', { ...selections, [group]: values });
+
+    const chip = (active: boolean) =>
+      `px-2.5 py-1 text-xs rounded-full border cursor-pointer select-none transition-colors ${
+        active ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-gray-300 text-gray-700 hover:border-blue-400'}`;
+
+    const renderGroup = (g: CatalogGroup) => {
+      if (g.inputType !== 'boolean' && g.options.length === 0) return null;
+      const chosen = selections[g.name] || [];
+      if (g.inputType === 'boolean') {
+        const on = chosen.includes('Yes');
+        return (
+          <div key={g.name} className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-gray-700 w-32 flex-shrink-0">{g.name}</span>
+            <button type="button" className={chip(on)} onClick={() => setGroup(g.name, on ? [] : ['Yes'])}>{on ? 'Yes ✓' : 'Yes'}</button>
+          </div>
+        );
+      }
+      return (
+        <div key={g.name}>
+          <div className="text-xs font-semibold text-gray-700 mb-1">
+            {g.name}{g.inputType === 'multi' && <span className="font-normal text-gray-400"> (select any)</span>}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {g.options.map(opt => {
+              const active = chosen.includes(opt);
+              return (
+                <button type="button" key={opt} className={chip(active)}
+                  onClick={() => {
+                    if (g.inputType === 'multi') setGroup(g.name, active ? chosen.filter(v => v !== opt) : [...chosen, opt]);
+                    else setGroup(g.name, active ? [] : [opt]);
+                  }}>
+                  {opt}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      );
+    };
+
+    const detailing = cat.detailingGroups.map(renderGroup).filter(Boolean);
+    const style = cat.styleGroups.map(renderGroup).filter(Boolean);
+
+    return (
+      <>
+        {type.variants.length > 0 && (
+          <div>
+            <label className="block text-xs font-semibold text-gray-700 mb-1">{type.name} Style / Variant</label>
+            <select value={product.catalogVariant || ''}
+              onChange={e => updateProduct(product.id, 'catalogVariant', e.target.value)}
+              className="w-full px-3 py-2 text-sm border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none">
+              <option value="">— Select —</option>
+              {type.variants.map(v => <option key={v} value={v}>{v}</option>)}
+            </select>
+          </div>
+        )}
+        {detailing.length > 0 && (
+          <div className="p-3 rounded-lg border border-gray-200 bg-gray-50 space-y-3">
+            <div className="text-xs font-bold text-gray-800 uppercase tracking-wide">Detailing</div>
+            {detailing}
+          </div>
+        )}
+        {style.length > 0 && (
+          <div className="p-3 rounded-lg border border-gray-200 bg-gray-50 space-y-3">
+            <div className="text-xs font-bold text-gray-800 uppercase tracking-wide">Style</div>
+            {style}
+          </div>
+        )}
+      </>
+    );
+  };
 
   const renderFabricForm = (
     productId: string, fabricSource: 'lounge' | 'customer', fabric: string, fabricUsed: number,
@@ -884,7 +1036,7 @@ const EnhancedCreateOrder: React.FC = () => {
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap ${selectedCategory === '' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
                     All
                   </button>
-                  {Object.entries(PRODUCT_CATEGORIES).map(([key, cat]) => (
+                  {Object.entries(categoriesView).map(([key, cat]) => (
                     <button key={key} onClick={() => setSelectedCategory(key)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap flex items-center gap-1 ${selectedCategory === key ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
                       <span>{cat.icon}</span><span>{cat.name}</span>
@@ -1222,7 +1374,7 @@ const EnhancedCreateOrder: React.FC = () => {
                           <div>
                             <h3 className="text-lg font-bold text-gray-900">{product.name}</h3>
                             <p className="text-xs text-gray-600">
-                              {PRODUCT_CATEGORIES[product.category as keyof typeof PRODUCT_CATEGORIES]?.name} · Instance #{groupedProducts[activeProductType].indexOf(product) + 1}
+                              {categoriesView[product.category]?.name} · Instance #{groupedProducts[activeProductType].indexOf(product) + 1}
                             </p>
                           </div>
                           <button onClick={() => removeProduct(product.id)}
@@ -1270,7 +1422,7 @@ const EnhancedCreateOrder: React.FC = () => {
                             (field, v) => updateProductNested(product.id, 'customerFabricDetails', field, v)
                           )}
                           {/* Accessories */}
-                          {PRODUCT_ACCESSORIES[product.name] && (
+                          {catalogTypeOf(product.name, product.category) ? renderCatalogOptions(product) : PRODUCT_ACCESSORIES[product.name] && (
                             <div>
                               <label className="block text-xs font-semibold text-gray-700 mb-2">Accessories</label>
                               <div className="grid grid-cols-3 md:grid-cols-4 gap-2">
@@ -1332,11 +1484,19 @@ const EnhancedCreateOrder: React.FC = () => {
             {gridColumns.length === 0 ? (
               <div className="flex flex-col items-center justify-center flex-1 text-gray-400 p-10">
                 <Ruler className="w-12 h-12 opacity-30 mb-3" />
-                <p className="text-sm">No garments to measure. Go back and add products.</p>
-                <button type="button" onClick={() => setMainTab('products')}
-                  className="mt-4 px-4 py-2 text-sm border border-gray-200 rounded-lg bg-white hover:bg-gray-50 text-gray-600">
-                  ← Back to Products
-                </button>
+                <p className="text-sm">{products.length > 0 || packages.length > 0 ? 'Nothing here needs measurements (accessories have none).' : 'No garments to measure. Go back and add products.'}</p>
+                <div className="flex gap-3 mt-4">
+                  <button type="button" onClick={() => setMainTab('products')}
+                    className="px-4 py-2 text-sm border border-gray-200 rounded-lg bg-white hover:bg-gray-50 text-gray-600">
+                    ← Back to Products
+                  </button>
+                  {canProceedToFinalize && (
+                    <button type="button" onClick={() => setMainTab('finalize')}
+                      className="px-4 py-2 text-sm rounded-lg bg-blue-600 text-white hover:bg-blue-700">
+                      Continue to Finalize →
+                    </button>
+                  )}
+                </div>
               </div>
             ) : (
               <MeasurementGrid

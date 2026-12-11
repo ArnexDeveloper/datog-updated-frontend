@@ -303,11 +303,11 @@ const InvoiceDocument = React.forwardRef<HTMLDivElement, InvoiceDocumentProps>((
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11pt', fontWeight: 500 }}>
             <thead style={{ display: 'table-header-group' }}>
               <tr style={{ background: COLORS.paperWarm, borderTop: `2px solid ${COLORS.gold}`, borderBottom: '1px solid #e0d8cc' }}>
-                <th style={{ ...th, width: '34%', textAlign: 'left' }}>Item</th>
-                <th style={{ ...th, width: '30%', textAlign: 'left' }}>Details</th>
+                <th style={{ ...th, width: '27%', textAlign: 'left' }}>Item</th>
+                <th style={{ ...th, width: '39%', textAlign: 'left' }}>Details</th>
                 <th style={{ ...th, width: '8%', textAlign: 'right' }}>Qty</th>
-                <th style={{ ...th, width: '14%', textAlign: 'right' }}>Rate</th>
-                <th style={{ ...th, width: '14%', textAlign: 'right' }}>Amount</th>
+                <th style={{ ...th, width: '13%', textAlign: 'right' }}>Rate</th>
+                <th style={{ ...th, width: '13%', textAlign: 'right' }}>Amount</th>
               </tr>
             </thead>
             <tbody>
