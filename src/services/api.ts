@@ -159,6 +159,11 @@ export const apiService = {
   importData: (data) => api.post('/settings/import', data),
   clearAllData: () => api.delete('/settings/clear-all'),
   getSystemInfo: () => api.get('/settings/system-info'),
+
+  // Product catalog (Settings > Product Catalog; order item picker)
+  getCatalog: () => api.get('/catalog'),
+  updateCatalogCategory: (id, data) => api.put(`/catalog/${id}`, data),
+  seedCatalog: () => api.post('/catalog/seed'),
 };
 
 export default api;

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Search, Plus, ShoppingBag, User, Check, Calendar, DollarSign, Ruler } from 'lucide-react';
 import { apiService } from '../../services/api';
 import MeasurementGrid, { GridColumn, GridData, getGarmentBodyPart } from './MeasurementGrid';
+import { validateTrialDate } from '../../utils/dateValidation';
 
 // ─── Static data ────────────────────────────────────────────────────────────
 
@@ -219,6 +220,11 @@ const EnhancedCreateOrder: React.FC = () => {
   const [deliveryDate, setDeliveryDate] = useState('');
   const [deliveryDateError, setDeliveryDateError] = useState('');
   const [trialDate, setTrialDate] = useState('');
+  const [trialDateError, setTrialDateError] = useState('');
+  const todayStr = useMemo(() => {
+    const n = new Date();
+    return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+  }, []);
   const [advanceSplits, setAdvanceSplits] = useState<AdvanceSplit[]>([newAdvanceSplit()]);
   const advance = advanceSplits.reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
 
@@ -626,6 +632,8 @@ const EnhancedCreateOrder: React.FC = () => {
   const handleSubmit = async () => {
     if (!deliveryDate) { setError('Please select a delivery date'); return; }
     if (!isValidDeliveryDate(deliveryDate)) { setError('Please enter a valid delivery date'); return; }
+    const trialErr = validateTrialDate(trialDate, todayStr, deliveryDate);
+    if (trialErr) { setTrialDateError(trialErr); setError(trialErr); return; }
     try {
       setLoading(true);
       setError('');
@@ -1425,7 +1433,7 @@ const EnhancedCreateOrder: React.FC = () => {
                   <Calendar className="w-4 h-4 text-blue-600" />
                   <h3 className="text-sm font-bold">Delivery Details</h3>
                 </div>
-                <div className="grid grid-cols-2 gap-3 mb-3">
+                <div className="grid grid-cols-3 gap-3 mb-3">
                   <div>
                     <label className="block text-xs font-semibold text-gray-700 mb-1">Delivery Date *</label>
                     <input type="date" value={deliveryDate}
@@ -1433,12 +1441,28 @@ const EnhancedCreateOrder: React.FC = () => {
                         const v = e.target.value;
                         setDeliveryDate(v);
                         setDeliveryDateError(v && !isValidDeliveryDate(v) ? 'Enter a valid date' : '');
+                        setTrialDateError(validateTrialDate(trialDate, todayStr, v));
                       }}
                       min={new Date(Date.now() + 86400000).toISOString().split('T')[0]}
                       className={`w-full px-3 py-2 text-sm border-2 rounded-lg focus:outline-none ${
                         deliveryDateError ? 'border-red-400 focus:border-red-500' : 'border-gray-300 focus:border-blue-500'
                       }`} />
                     {deliveryDateError && <p className="text-xs text-red-600 mt-1">{deliveryDateError}</p>}
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-700 mb-1">Trial Date <span className="font-normal text-gray-400">(optional)</span></label>
+                    <input type="date" value={trialDate}
+                      onChange={e => {
+                        const v = e.target.value;
+                        setTrialDate(v);
+                        setTrialDateError(validateTrialDate(v, todayStr, deliveryDate));
+                      }}
+                      min={todayStr}
+                      max={deliveryDate && !deliveryDateError ? deliveryDate : undefined}
+                      className={`w-full px-3 py-2 text-sm border-2 rounded-lg focus:outline-none ${
+                        trialDateError ? 'border-red-400 focus:border-red-500' : 'border-gray-300 focus:border-blue-500'
+                      }`} />
+                    {trialDateError && <p className="text-xs text-red-600 mt-1">{trialDateError}</p>}
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-gray-700 mb-1">Priority</label>
@@ -1620,7 +1644,7 @@ const EnhancedCreateOrder: React.FC = () => {
                       : <><div className="w-3.5 h-3.5 border-2 border-gray-300 rounded-full" /><span className="text-xs text-gray-500">Set Delivery Date</span></>}
                   </div>
                 </div>
-                <button onClick={handleSubmit} disabled={!deliveryDate || !!deliveryDateError || loading}
+                <button onClick={handleSubmit} disabled={!deliveryDate || !!deliveryDateError || !!trialDateError || loading}
                   className="w-full mt-4 px-4 py-2.5 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed font-bold flex items-center justify-center gap-2">
                   {loading ? <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" /> : <Check className="w-4 h-4" />}
                   {loading ? 'Creating...' : 'Create Order'}

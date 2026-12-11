@@ -23,6 +23,11 @@ interface Order {
     fabricSource: string;
     specialInstructions?: string;
     accessories?: string[];
+    category?: string;
+    catalogCategory?: string;
+    catalogType?: string;
+    catalogVariant?: string;
+    selections?: { group?: string; values?: string[] }[];
   }>;
   orderDate: string;
   trialDate?: string;
@@ -114,7 +119,13 @@ const OrderDocuments: React.FC = () => {
       accessories: selectedGarment?.accessories,
       specialInstructions: selectedGarment?.specialInstructions || '',
       measurements: selectedGarment?.measurements || {},
+      category: selectedGarment?.category,
+      catalogType: selectedGarment?.catalogType,
+      catalogVariant: selectedGarment?.catalogVariant,
+      selections: selectedGarment?.selections,
     },
+    deliveryDate: order.deliveryDate,
+    trialDate: order.trialDate,
   };
 
   return (

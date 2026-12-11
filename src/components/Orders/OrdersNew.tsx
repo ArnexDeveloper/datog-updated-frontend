@@ -312,6 +312,9 @@ const OrdersNew = () => {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {formatDate(order.createdAt)}
+                      {order.trialDate && (
+                        <div className="text-xs text-gray-400">Trial: {formatDate(order.trialDate)}</div>
+                      )}
                     </td>
                     <td className="px-4 py-4 whitespace-nowrap text-sm font-medium">
                       {(() => {

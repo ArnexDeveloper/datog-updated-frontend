@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { apiService } from '../../services/api';
+import { validateTrialDate } from '../../utils/dateValidation';
 import { getMeasurementFields, GARMENT_TYPE_GROUPS, ALL_GARMENT_TYPE_VALUES, resolveGarmentType } from '../../utils/garmentTypes';
 
 interface MeasurementData {
@@ -61,6 +62,8 @@ interface OrderPackage {
 interface Order {
   _id: string;
   orderNumber: string;
+  orderDate?: string;
+  trialDate?: string;
   customer: Customer;
   garments: Array<{
     _id: string;
@@ -103,6 +106,7 @@ const OrderEdit: React.FC = () => {
     status: '',
     urgency: '',
     deliveryDate: '',
+    trialDate: '',
     notes: '',
     advance: 0,
     garments: [] as any[],
@@ -125,6 +129,7 @@ const OrderEdit: React.FC = () => {
         status: orderData.status,
         urgency: orderData.urgency,
         deliveryDate: new Date(orderData.deliveryDate).toISOString().split('T')[0],
+        trialDate: orderData.trialDate ? new Date(orderData.trialDate).toISOString().split('T')[0] : '',
         notes: orderData.notes || '',
         advance: orderData.payment.advance,
         garments: (orderData.garments || []).map((g: any) => ({
@@ -244,6 +249,13 @@ const OrderEdit: React.FC = () => {
     e.preventDefault();
     if (!order) return;
 
+    const trialErr = validateTrialDate(
+      formData.trialDate,
+      order.orderDate ? new Date(order.orderDate).toISOString().split('T')[0] : '',
+      formData.deliveryDate
+    );
+    if (trialErr) { setError(trialErr); return; }
+
     setSaving(true);
     setError('');
     setSuccess('');
@@ -313,6 +325,8 @@ const OrderEdit: React.FC = () => {
         status: formData.status,
         urgency: formData.urgency,
         deliveryDate: formData.deliveryDate,
+        // '' clears a previously-set trial date; the API treats it as unset
+        trialDate: formData.trialDate || null,
         notes: formData.notes,
         payment: {
           ...order.payment,
@@ -423,6 +437,8 @@ const OrderEdit: React.FC = () => {
 
   const minDate = new Date();
   minDate.setDate(minDate.getDate() + 1);
+  const orderDateStr = order.orderDate ? new Date(order.orderDate).toISOString().split('T')[0] : '';
+  const trialDateError = validateTrialDate(formData.trialDate, orderDateStr, formData.deliveryDate);
 
   return (
     <div className="max-w-4xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
@@ -492,12 +508,23 @@ const OrderEdit: React.FC = () => {
             </div>
           </div>
 
-          {/* Delivery Date */}
-          <div>
-            <label htmlFor="deliveryDate" className="block text-sm font-medium text-gray-700 mb-2">Delivery Date</label>
-            <input type="date" id="deliveryDate" name="deliveryDate" value={formData.deliveryDate}
-              onChange={handleInputChange} min={minDate.toISOString().split('T')[0]}
-              className="block w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500" />
+          {/* Delivery Date + Trial Date */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label htmlFor="deliveryDate" className="block text-sm font-medium text-gray-700 mb-2">Delivery Date</label>
+              <input type="date" id="deliveryDate" name="deliveryDate" value={formData.deliveryDate}
+                onChange={handleInputChange} min={minDate.toISOString().split('T')[0]}
+                className="block w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500" />
+            </div>
+            <div>
+              <label htmlFor="trialDate" className="block text-sm font-medium text-gray-700 mb-2">Trial Date <span className="text-gray-400 font-normal">(optional)</span></label>
+              <input type="date" id="trialDate" name="trialDate" value={formData.trialDate}
+                onChange={handleInputChange}
+                min={orderDateStr || undefined}
+                max={formData.deliveryDate || undefined}
+                className={`block w-full px-3 py-2 border rounded-md focus:ring-blue-500 focus:border-blue-500 ${trialDateError ? 'border-red-400' : 'border-gray-300'}`} />
+              {trialDateError && <p className="text-xs text-red-600 mt-1">{trialDateError}</p>}
+            </div>
           </div>
 
           {/* Payment */}

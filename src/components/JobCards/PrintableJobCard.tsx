@@ -169,10 +169,19 @@ export interface PrintableJob {
     accessories?: string[];
     specialInstructions?: string;
     measurements?: any;
+    category?: string;
+    catalogCategory?: string;
+    catalogType?: string;
+    catalogVariant?: string;
+    selections?: { group?: string; values?: string[] }[];
   };
+  deliveryDate?: string;
+  trialDate?: string;
   assignedTo?: { name?: string };
   notes?: string;
 }
+
+const fmtJobDate = (d?: string) => (d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
 
 interface PrintableJobCardProps {
   job: PrintableJob;
@@ -196,8 +205,14 @@ const PrintableJobCard = React.forwardRef<HTMLDivElement, PrintableJobCardProps>
   // they go through machine translation rather than a lookup table.
   const accessories = useHindiText(job.garment?.accessories?.join(', '), lang);
 
-  const translating = measNotes.loading || specialInstructions.loading || jobNotes.loading || accessories.loading;
-  const translateError = measNotes.error || specialInstructions.error || jobNotes.error || accessories.error;
+  // Catalog detailing/style picks are admin-editable free text too.
+  const selectionLines = (job.garment?.selections || [])
+    .filter((sel) => sel.group && sel.values && sel.values.length)
+    .map((sel) => `${sel.group}: ${sel.values!.join(', ')}`);
+  const selectionsText = useHindiText(selectionLines.join(' | '), lang);
+
+  const translating = measNotes.loading || specialInstructions.loading || jobNotes.loading || accessories.loading || selectionsText.loading;
+  const translateError = measNotes.error || specialInstructions.error || jobNotes.error || accessories.error || selectionsText.error;
 
   useEffect(() => {
     onTranslationStateChange?.({ loading: translating, error: translateError });
@@ -220,7 +235,13 @@ const PrintableJobCard = React.forwardRef<HTMLDivElement, PrintableJobCardProps>
         <div><strong>{t.jobNo}:</strong> {job.jobNumber}</div>
         <div><strong>{t.order}:</strong> {job.order?.orderNumber || '—'}</div>
         <div>
-          <strong>{t.garment}:</strong> {job.garment?.name} ({lang === 'hi' ? (GARMENT_TYPE_HI[job.garment?.type || ''] || job.garment?.type) : job.garment?.type})
+          <strong>{t.garment}:</strong> {job.garment?.name} ({job.garment?.catalogType
+            ? [job.garment.catalogType, job.garment.catalogVariant].filter(Boolean).join(' · ')
+            : (lang === 'hi' ? (GARMENT_TYPE_HI[job.garment?.type || ''] || job.garment?.type) : job.garment?.type)})
+        </div>
+        <div>
+          <strong>{t.delivery}:</strong> {fmtJobDate(job.deliveryDate)}
+          {job.trialDate && <>&nbsp; <strong>{t.trial}:</strong> {fmtJobDate(job.trialDate)}</>}
         </div>
         <div>
           <strong>{t.qty}:</strong> {job.garment?.quantity} &nbsp;
@@ -228,6 +249,13 @@ const PrintableJobCard = React.forwardRef<HTMLDivElement, PrintableJobCardProps>
         </div>
         {job.garment?.accessories && job.garment.accessories.length > 0 && (
           <div><strong>{t.accessories}:</strong> {accessories.text}</div>
+        )}
+        {selectionLines.length > 0 && (
+          lang === 'hi' ? (
+            <div>{selectionsText.text}</div>
+          ) : (
+            selectionLines.map((line) => <div key={line}>{line}</div>)
+          )
         )}
         <div><strong>{t.tailor}:</strong> {job.assignedTo?.name || '—'}</div>
       </div>

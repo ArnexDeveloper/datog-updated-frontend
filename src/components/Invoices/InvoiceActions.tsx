@@ -11,10 +11,13 @@ interface InvoiceActionsProps {
   balanceDue?: number;
   orderNumber?: string;
   customerPhone?: string;
+  whatsappStatus?: 'pending' | 'sent' | 'failed' | 'skipped';
+  whatsappError?: string;
+  onWhatsAppResult?: (status: 'sent' | 'failed' | 'skipped', error?: string) => void;
   onPaymentRecorded?: (payment: any) => void;
 }
 
-const InvoiceActions: React.FC<InvoiceActionsProps> = ({ contentRef, invoiceId, invoiceNumber, subtotal, balanceDue, orderNumber, customerPhone, onPaymentRecorded }) => {
+const InvoiceActions: React.FC<InvoiceActionsProps> = ({ contentRef, invoiceId, invoiceNumber, subtotal, balanceDue, orderNumber, customerPhone, whatsappStatus, whatsappError, onWhatsAppResult, onPaymentRecorded }) => {
   const [sendStatus, setSendStatus] = useState<{ state: 'idle' | 'sending' | 'success' | 'error'; message?: string }>({ state: 'idle' });
   const [waConnected, setWaConnected] = useState<boolean | null>(null);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
@@ -36,8 +39,11 @@ const InvoiceActions: React.FC<InvoiceActionsProps> = ({ contentRef, invoiceId, 
     try {
       const res = await (apiService as any).sendInvoiceWhatsApp(invoiceId);
       setSendStatus({ state: 'success', message: res?.data?.message || 'Invoice sent' });
+      onWhatsAppResult?.('sent');
     } catch (e: any) {
-      setSendStatus({ state: 'error', message: e?.response?.data?.error || 'WhatsApp send failed — check connection' });
+      const reason = e?.response?.data?.error || 'WhatsApp send failed — check connection';
+      setSendStatus({ state: 'error', message: reason });
+      onWhatsAppResult?.(e?.response?.data?.status === 'skipped' ? 'skipped' : 'failed', reason);
     } finally {
       setTimeout(() => setSendStatus({ state: 'idle' }), 4000);
     }
@@ -61,7 +67,7 @@ const InvoiceActions: React.FC<InvoiceActionsProps> = ({ contentRef, invoiceId, 
 
   return (
     <div className="invoice-toolbar print:hidden" style={{
-      display: 'flex', alignItems: 'center', gap: 10, width: '100%', maxWidth: 740, marginBottom: 4
+      display: 'flex', alignItems: 'center', gap: 10, width: '100%', maxWidth: 794, flexWrap: 'wrap', marginBottom: 4
     }}>
       <button onClick={() => handlePrint()} style={btnPrimary}>🖨 Print</button>
       <button onClick={() => handlePrint()} style={btn}>⬇ Download PDF</button>
@@ -79,8 +85,21 @@ const InvoiceActions: React.FC<InvoiceActionsProps> = ({ contentRef, invoiceId, 
           ? 'Sending…'
           : waConnected === false
             ? 'WhatsApp not connected'
-            : '📎 Send PDF via WhatsApp'}
+            : whatsappStatus === 'sent' ? '📎 Resend on WhatsApp' : '📎 Send PDF via WhatsApp'}
       </button>
+      {whatsappStatus && (
+        <span
+          title={whatsappError || undefined}
+          style={{
+            fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 12,
+            background: whatsappStatus === 'sent' ? '#dcfce7' : whatsappStatus === 'pending' ? '#e0f2fe' : whatsappStatus === 'failed' ? '#fee2e2' : '#f3f4f6',
+            color: whatsappStatus === 'sent' ? '#15803d' : whatsappStatus === 'pending' ? '#0369a1' : whatsappStatus === 'failed' ? '#b91c1c' : '#4b5563'
+          }}
+        >
+          WhatsApp: {whatsappStatus === 'pending' ? 'sending…' : whatsappStatus}
+          {whatsappError && whatsappStatus !== 'sent' ? ` — ${whatsappError}` : ''}
+        </span>
+      )}
       <button onClick={handleEmail} style={btn}>✉ Email</button>
       {sendStatus.state === 'success' && (
         <span style={{ fontSize: 12, color: '#15803d' }}>✓ {sendStatus.message}</span>
@@ -88,7 +107,6 @@ const InvoiceActions: React.FC<InvoiceActionsProps> = ({ contentRef, invoiceId, 
       {sendStatus.state === 'error' && (
         <span style={{ fontSize: 12, color: '#dc2626' }}>✕ {sendStatus.message}</span>
       )}
-      <span style={{ marginLeft: 'auto', fontSize: 12, color: '#666' }}>1 page · print ready</span>
 
       {showPaymentModal && invoiceId && (
         <RecordInvoicePaymentModal

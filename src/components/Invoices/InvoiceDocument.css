@@ -10,7 +10,7 @@
 
 .invoice-paper {
   width: 100%;
-  max-width: 740px;
+  max-width: 794px; /* A4 width at 96dpi */
   background: #ffffff;
   border-radius: 2px;
   position: relative;
@@ -30,7 +30,25 @@
   background: linear-gradient(to bottom, rgba(0, 0, 0, 0.06), transparent);
 }
 
+/* Rows/totals/blocks never split across pages; header row repeats on page 2. */
+.invoice-paper .inv-avoid-break,
+.invoice-paper tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.invoice-paper img {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
 @media print {
+  .invoice-paper,
+  .invoice-paper * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
   .sidebar,
   header,
   .invoice-toolbar,

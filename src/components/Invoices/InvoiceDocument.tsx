@@ -1,4 +1,5 @@
 import React from 'react';
+import DATOG_LOGO_DATA_URI from '../../assets/datogLogo';
 
 const COLORS = {
   gold: '#c9900a',
@@ -19,6 +20,9 @@ const COLORS = {
 
 const CUTTING_ROWS = 18;
 
+// Font sizes are in pt so print output is predictable: nothing below 9pt,
+// body/table text 11pt (see InvoiceDocument.css for the print/page-break rules).
+
 interface Fabric { _id?: string; name?: string; type?: string; color?: string; }
 
 interface Garment {
@@ -34,6 +38,11 @@ interface Garment {
   style?: string;
   specialInstructions?: string;
   price?: number;
+  category?: string;
+  catalogCategory?: string;
+  catalogType?: string;
+  catalogVariant?: string;
+  selections?: { group?: string; values?: string[] }[];
 }
 
 interface PackageGarment {
@@ -56,6 +65,7 @@ interface OrderPackage {
 interface Order {
   orderNumber?: string;
   deliveryDate?: string;
+  trialDate?: string;
   garments?: Garment[];
   packages?: OrderPackage[];
   assignedTo?: { name?: string; role?: string };
@@ -126,8 +136,15 @@ const fabricLabel = (g: Garment | PackageGarment) => {
 
 const sourceLabel = (source?: string) => (source === 'customer' ? 'Customer' : 'Lounge');
 
+const formatSelections = (selections?: { group?: string; values?: string[] }[]) =>
+  (selections || [])
+    .filter((s) => s.group && s.values && s.values.length)
+    .map((s) => `${s.group}: ${s.values!.join(', ')}`)
+    .join(' · ');
+
 type Row = {
   type: 'package' | 'individual' | 'custom';
+  tag?: string;
   name: string;
   garments: string[];
   fabric: string;
@@ -145,12 +162,13 @@ const buildRows = (order?: Order): Row[] => {
   (order?.garments || []).forEach((g) => {
     rows.push({
       type: 'individual',
+      tag: g.catalogType ? [g.catalogType, g.catalogVariant].filter(Boolean).join(' · ') : g.type,
       name: g.name || 'Garment',
       garments: [],
-      fabric: fabricLabel(g),
-      fabricSource: sourceLabel(g.fabricSource),
-      fit: g.fit || '',
-      details: g.style || g.specialInstructions || '',
+      fabric: g.category === 'accessory' ? '' : fabricLabel(g),
+      fabricSource: g.category === 'accessory' ? '' : sourceLabel(g.fabricSource),
+      fit: g.category === 'accessory' ? '' : (g.fit || ''),
+      details: [formatSelections(g.selections), g.style || g.specialInstructions || ''].filter(Boolean).join(' — '),
       quantity: g.quantity || 1,
       rate: g.price || 0,
       amount: (g.price || 0) * (g.quantity || 1),
@@ -216,28 +234,33 @@ const InvoiceDocument = React.forwardRef<HTMLDivElement, InvoiceDocumentProps>((
   return (
     <div id="invoice-paper" ref={ref} className="invoice-paper">
       {/* HEADER */}
-      <div style={{ background: COLORS.gold, padding: '13px 26px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+      <div className="inv-avoid-break" style={{ background: COLORS.gold, padding: '14px 26px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <div style={{ fontSize: 21, fontWeight: 700, color: '#fff' }}>Da Tog's</div>
-          <div style={{ fontSize: 10.5, fontWeight: 700, color: '#000' }}>Designer Lounge</div>
-          <div style={{ fontSize: 9.5, fontWeight: 700, color: '#000', marginTop: 4 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <img src={DATOG_LOGO_DATA_URI} alt="Da Tog's" width={48} height={48} style={{ width: 48, height: 48, borderRadius: 10, display: 'block', flexShrink: 0 }} />
+            <div>
+              <div style={{ fontSize: '20pt', fontWeight: 700, color: '#fff', lineHeight: 1.1 }}>Da Tog's</div>
+              <div style={{ fontSize: '11pt', fontWeight: 700, color: '#000' }}>Designer Lounge</div>
+            </div>
+          </div>
+          <div style={{ fontSize: '9pt', fontWeight: 700, color: '#000', marginTop: 6 }}>
             {SHOP.address}
           </div>
-          <div style={{ fontSize: 9.5, fontWeight: 700, color: '#000' }}>
+          <div style={{ fontSize: '9pt', fontWeight: 700, color: '#000' }}>
             {SHOP.phone} · {SHOP.email} · GSTIN: 23XXXXX1234Z1X
           </div>
         </div>
         <div style={{ textAlign: 'right' }}>
-          <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#000' }}>
+          <div style={{ fontSize: '10pt', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#000' }}>
             Tax Invoice
           </div>
-          <div style={{ fontSize: 19, fontWeight: 700, color: '#fff' }}>#{invoice.invoiceNumber || '—'}</div>
-          <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#000' }}>
+          <div style={{ fontSize: '16pt', fontWeight: 700, color: '#fff' }}>#{invoice.invoiceNumber || '—'}</div>
+          <div style={{ fontSize: '10pt', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#000' }}>
             {isCustom ? 'Custom Invoice' : `Order: ${String(order.orderNumber || '—').replace(/^ORD/i, '')}`}
           </div>
           <span style={{
-            display: 'inline-block', marginTop: 4, borderRadius: 20, fontSize: 9, fontWeight: 700,
-            padding: '2px 8px', background: badge.bg, color: badge.text, border: `1px solid ${badge.border}`
+            display: 'inline-block', marginTop: 5, borderRadius: 20, fontSize: '9pt', fontWeight: 700,
+            padding: '2px 10px', background: badge.bg, color: badge.text, border: `1px solid ${badge.border}`
           }}>
             {badge.label}
           </span>
@@ -245,7 +268,7 @@ const InvoiceDocument = React.forwardRef<HTMLDivElement, InvoiceDocumentProps>((
       </div>
 
       {/* META STRIP */}
-      <div style={{ background: COLORS.paperWarm, borderBottom: `1px solid ${COLORS.paperBorder}`, padding: '7px 26px', display: 'flex', justifyContent: 'space-between' }}>
+      <div className="inv-avoid-break" style={{ background: COLORS.paperWarm, borderBottom: `1px solid ${COLORS.paperBorder}`, padding: '8px 26px', display: 'flex', justifyContent: 'space-between', gap: 10 }}>
         <div>
           <div style={metaLabel}>Billed To</div>
           <div style={metaValue}>{billedToName}</div>
@@ -258,8 +281,13 @@ const InvoiceDocument = React.forwardRef<HTMLDivElement, InvoiceDocumentProps>((
         <div>
           <div style={metaLabel}>Delivery Date</div>
           <div style={metaValue}>{fmtDate(deliveryDate)}</div>
-          <div style={{ fontSize: 9, color: COLORS.gold, fontWeight: 700 }}>On delivery</div>
         </div>
+        {order.trialDate && (
+          <div>
+            <div style={metaLabel}>Trial Date</div>
+            <div style={metaValue}>{fmtDate(order.trialDate)}</div>
+          </div>
+        )}
         <div style={{ textAlign: 'right' }}>
           <div style={metaLabel}>Created By</div>
           <div style={metaValue}>{createdBy?.name || '—'}</div>
@@ -268,28 +296,28 @@ const InvoiceDocument = React.forwardRef<HTMLDivElement, InvoiceDocumentProps>((
       </div>
 
       {/* BODY: two columns */}
-      <div style={{ display: 'flex', padding: '12px 26px', gap: 16 }}>
+      <div style={{ display: 'flex', padding: '14px 26px', gap: 16, alignItems: 'flex-start' }}>
         {/* LEFT COLUMN */}
         <div style={{ flex: 1, minWidth: 0 }}>
           <SectionTitle title="Order Items" />
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11.5, fontWeight: 500 }}>
-            <thead>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11pt', fontWeight: 500 }}>
+            <thead style={{ display: 'table-header-group' }}>
               <tr style={{ background: COLORS.paperWarm, borderTop: `2px solid ${COLORS.gold}`, borderBottom: '1px solid #e0d8cc' }}>
-                <th style={{ ...th, width: '36%', textAlign: 'left' }}>Item</th>
-                <th style={{ ...th, width: '30%', textAlign: 'left' }}>Fabric</th>
+                <th style={{ ...th, width: '34%', textAlign: 'left' }}>Item</th>
+                <th style={{ ...th, width: '30%', textAlign: 'left' }}>Details</th>
                 <th style={{ ...th, width: '8%', textAlign: 'right' }}>Qty</th>
-                <th style={{ ...th, width: '13%', textAlign: 'right' }}>Rate</th>
-                <th style={{ ...th, width: '13%', textAlign: 'right' }}>Amount</th>
+                <th style={{ ...th, width: '14%', textAlign: 'right' }}>Rate</th>
+                <th style={{ ...th, width: '14%', textAlign: 'right' }}>Amount</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row, i) => (
-                <tr key={i} style={{ borderBottom: '1px solid #f0ece6' }}>
+                <tr key={i} className="inv-avoid-break" style={{ borderBottom: '1px solid #f0ece6' }}>
                   <td style={{ ...td, textAlign: 'left' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
                       <span style={{ fontWeight: 700, color: '#1a1a1a' }}>{row.name}</span>
                       {row.type === 'package' && (
-                        <span style={{ fontSize: 8, fontWeight: 700, background: '#eff6ff', color: '#1e40af', borderRadius: 3, padding: '1px 5px' }}>PKG</span>
+                        <span style={{ ...tag, background: '#eff6ff', color: '#1e40af' }}>PKG</span>
                       )}
                     </div>
                     {row.type === 'package' ? (
@@ -298,15 +326,15 @@ const InvoiceDocument = React.forwardRef<HTMLDivElement, InvoiceDocumentProps>((
                           <span key={gi} style={tag}>{g}</span>
                         ))}
                       </div>
-                    ) : row.type === 'individual' && order.garments?.[i]?.type ? (
+                    ) : row.tag ? (
                       <div style={{ marginTop: 3 }}>
-                        <span style={tag}>{order.garments[i].type}</span>
+                        <span style={tag}>{row.tag}</span>
                       </div>
                     ) : null}
                   </td>
-                  <td style={{ ...td, textAlign: 'left', color: '#3a3a3a', fontSize: 10.5, fontWeight: 600 }}>
-                    <div>{row.fabric}</div>
-                    <div>{row.fabricSource}{row.fit ? ` · ${row.fit}` : ''}</div>
+                  <td style={{ ...td, textAlign: 'left', color: '#3a3a3a', fontWeight: 600 }}>
+                    {row.fabric && <div>{row.fabric}</div>}
+                    {(row.fabricSource || row.fit) && <div>{row.fabricSource}{row.fit ? ` · ${row.fit}` : ''}</div>}
                     {row.details && <div>{row.details}</div>}
                   </td>
                   <td style={{ ...td, textAlign: 'right', fontWeight: 600 }}>{row.quantity}</td>
@@ -317,18 +345,18 @@ const InvoiceDocument = React.forwardRef<HTMLDivElement, InvoiceDocumentProps>((
             </tbody>
           </table>
 
-          {/* Subtotal rows */}
-          <div style={{ borderTop: '1px solid #e0d8cc', marginTop: 4 }}>
+          {/* Totals — kept together so they never split across pages */}
+          <div className="inv-avoid-break" style={{ borderTop: '1px solid #e0d8cc', marginTop: 4 }}>
             <SummaryRow label="Subtotal" value={fmtMoney(subtotal)} />
             <SummaryRow label="Advance received" value={`−${fmtMoney(advancePaid)}`} valueColor={COLORS.advanceGreen} labelColor={COLORS.advanceGreen} />
-            <div style={{ background: COLORS.paperWarm, borderTop: `2px solid ${COLORS.gold}`, padding: '6px 7px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: 13, fontWeight: 700, color: '#1a1a1a' }}>Balance due</span>
-              <span style={{ fontSize: 15, fontWeight: 700, color: COLORS.balanceDue }}>{fmtMoney(balanceDue)}</span>
+            <div style={{ background: COLORS.paperWarm, borderTop: `2px solid ${COLORS.gold}`, padding: '7px 7px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: '12pt', fontWeight: 700, color: '#1a1a1a' }}>Balance due</span>
+              <span style={{ fontSize: '15pt', fontWeight: 700, color: COLORS.balanceDue }}>{fmtMoney(balanceDue)}</span>
             </div>
           </div>
 
           {/* Payment box */}
-          <div style={{ background: COLORS.paperWarm, border: `1px solid ${COLORS.paperBorder}`, borderLeft: `3px solid ${COLORS.gold}`, borderRadius: 2, padding: '7px 10px', marginTop: 10 }}>
+          <div className="inv-avoid-break" style={{ background: COLORS.paperWarm, border: `1px solid ${COLORS.paperBorder}`, borderLeft: `3px solid ${COLORS.gold}`, borderRadius: 2, padding: '8px 10px', marginTop: 12 }}>
             <div style={metaLabel}>Payment Methods Accepted</div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginTop: 4 }}>
               <PaymentMethod label="UPI ID" value={SHOP.upi} />
@@ -339,13 +367,13 @@ const InvoiceDocument = React.forwardRef<HTMLDivElement, InvoiceDocumentProps>((
           </div>
 
           {/* Signatures */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 12, borderTop: '1px dashed #c8bfb0', paddingTop: 8 }}>
+          <div className="inv-avoid-break" style={{ display: 'flex', justifyContent: 'space-between', marginTop: 14, borderTop: '1px dashed #c8bfb0', paddingTop: 8 }}>
             <div>
               <div style={{ height: 24 }} />
               <div style={{ width: 100, height: 1, background: '#aaa' }} />
               <div style={sigLabel}>Customer Signature</div>
             </div>
-            <div style={{ maxWidth: 160, textAlign: 'center', fontSize: 10, fontWeight: 600, color: '#444' }}>
+            <div style={{ maxWidth: 180, textAlign: 'center', fontSize: '9pt', fontWeight: 600, color: '#444' }}>
               Alterations free within 7 days of delivery. All garments subject to final fitting.
             </div>
             <div style={{ textAlign: 'right' }}>
@@ -357,18 +385,18 @@ const InvoiceDocument = React.forwardRef<HTMLDivElement, InvoiceDocumentProps>((
         </div>
 
         {/* RIGHT COLUMN — cutting chart */}
-        <div style={{ width: 200, flexShrink: 0, background: COLORS.cuttingBg, display: 'flex', flexDirection: 'column' }}>
+        <div className="inv-avoid-break" style={{ width: 210, flexShrink: 0, background: COLORS.cuttingBg, display: 'flex', flexDirection: 'column' }}>
           <SectionTitle title="Fabric Cutting Chart" />
-          <div style={{ border: `1px solid ${COLORS.cuttingBorder}`, borderRadius: 3, overflow: 'hidden', flex: 1, display: 'flex', flexDirection: 'column' }}>
+          <div style={{ border: `1px solid ${COLORS.cuttingBorder}`, borderRadius: 3, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
             <div style={{ background: COLORS.darkBg, padding: '5px 9px' }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: '#fff' }}>Cutting measurements</div>
-              <div style={{ fontSize: 8, fontWeight: 600, color: 'rgba(255,255,255,0.5)' }}>Fill manually before cutting</div>
+              <div style={{ fontSize: '10pt', fontWeight: 700, color: '#fff' }}>Cutting measurements</div>
+              <div style={{ fontSize: '9pt', fontWeight: 600, color: 'rgba(255,255,255,0.6)' }}>Fill manually before cutting</div>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', background: COLORS.cuttingHead, borderBottom: `1px solid #c8bfb0` }}>
               {['Piece', 'Length', 'Width'].map((h, i) => (
                 <div key={h} style={{
-                  fontSize: 9, fontWeight: 700, color: COLORS.cuttingLabel, textTransform: 'uppercase',
-                  textAlign: 'center', padding: '4px 0', borderRight: i < 2 ? '1px solid #c8bfb0' : 'none'
+                  fontSize: '9pt', fontWeight: 700, color: COLORS.cuttingLabel, textTransform: 'uppercase',
+                  textAlign: 'center', padding: '5px 0', borderRight: i < 2 ? '1px solid #c8bfb0' : 'none'
                 }}>
                   {h}
                 </div>
@@ -376,7 +404,7 @@ const InvoiceDocument = React.forwardRef<HTMLDivElement, InvoiceDocumentProps>((
             </div>
             {Array.from({ length: CUTTING_ROWS }).map((_, r) => (
               <div key={r} style={{
-                display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', minHeight: 26,
+                display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', minHeight: 28,
                 borderBottom: r < CUTTING_ROWS - 1 ? `1px solid ${COLORS.cuttingLine}` : 'none'
               }}>
                 {[0, 1, 2].map((c) => (
@@ -384,21 +412,21 @@ const InvoiceDocument = React.forwardRef<HTMLDivElement, InvoiceDocumentProps>((
                 ))}
               </div>
             ))}
-            <div style={{ display: 'grid', gridTemplateColumns: '50px 1fr', borderTop: '1px solid #c8bfb0' }}>
-              <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', color: COLORS.cuttingLabel, background: COLORS.cuttingHead, borderRight: '1px solid #c8bfb0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '54px 1fr', borderTop: '1px solid #c8bfb0' }}>
+              <div style={{ fontSize: '9pt', fontWeight: 700, textTransform: 'uppercase', color: COLORS.cuttingLabel, background: COLORS.cuttingHead, borderRight: '1px solid #c8bfb0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 Notes
               </div>
-              <div style={{ minHeight: 28, background: '#fff' }} />
+              <div style={{ minHeight: 40, background: '#fff' }} />
             </div>
           </div>
         </div>
       </div>
 
       {/* FOOTER */}
-      <div style={{ background: COLORS.darkBg, padding: '7px 26px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ fontSize: 11, fontWeight: 700, color: '#fff' }}>Da Tog's Designer Lounge</span>
-        <span style={{ fontSize: 9, fontWeight: 600, color: '#888' }}>Computer-generated invoice · No physical stamp required</span>
-        <span style={{ fontSize: 9, fontWeight: 600, color: '#777' }}>Page 1 of 1</span>
+      <div className="inv-avoid-break" style={{ background: COLORS.darkBg, padding: '8px 26px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+        <span style={{ fontSize: '10pt', fontWeight: 700, color: '#fff' }}>Da Tog's Designer Lounge</span>
+        <span style={{ fontSize: '9pt', fontWeight: 600, color: '#aaa' }}>Computer-generated invoice · No physical stamp required</span>
+        <span style={{ fontSize: '9pt', fontWeight: 600, color: '#aaa' }}>#{invoice.invoiceNumber || ''}</span>
       </div>
 
       {/* Watermark */}
@@ -415,13 +443,13 @@ const InvoiceDocument = React.forwardRef<HTMLDivElement, InvoiceDocumentProps>((
 
 const SectionTitle: React.FC<{ title: string }> = ({ title }) => (
   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-    <span style={{ fontSize: 9.5, fontWeight: 700, textTransform: 'uppercase', color: '#6b5d42', whiteSpace: 'nowrap', letterSpacing: '0.06em' }}>{title}</span>
+    <span style={{ fontSize: '9pt', fontWeight: 700, textTransform: 'uppercase', color: '#6b5d42', whiteSpace: 'nowrap', letterSpacing: '0.06em' }}>{title}</span>
     <span style={{ flex: 1, height: 1, background: '#e8e0d0' }} />
   </div>
 );
 
 const SummaryRow: React.FC<{ label: string; value: string; valueColor?: string; labelColor?: string }> = ({ label, value, valueColor, labelColor }) => (
-  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 7px', fontSize: 12, fontWeight: 600 }}>
+  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '5px 7px', fontSize: '12pt', fontWeight: 600 }}>
     <span style={{ color: labelColor || '#222' }}>{label}</span>
     <span style={{ color: valueColor || '#1a1a1a', fontWeight: 700 }}>{value}</span>
   </div>
@@ -430,16 +458,16 @@ const SummaryRow: React.FC<{ label: string; value: string; valueColor?: string; 
 const PaymentMethod: React.FC<{ label: string; value: string }> = ({ label, value }) => (
   <div>
     <div style={metaLabel}>{label}</div>
-    <div style={{ fontSize: 11.5, fontWeight: 700, color: '#1a1a1a' }}>{value}</div>
+    <div style={{ fontSize: '11pt', fontWeight: 700, color: '#1a1a1a' }}>{value}</div>
   </div>
 );
 
-const metaLabel: React.CSSProperties = { fontSize: 9.5, fontWeight: 700, textTransform: 'uppercase', color: '#6b5d42', letterSpacing: '0.05em' };
-const metaValue: React.CSSProperties = { fontSize: 13, fontWeight: 700, color: '#1a1a1a' };
-const metaSub: React.CSSProperties = { fontSize: 10.5, fontWeight: 600, color: '#3a3a3a' };
-const sigLabel: React.CSSProperties = { fontSize: 9.5, fontWeight: 700, textTransform: 'uppercase', color: '#6b5d42', letterSpacing: '0.07em', marginTop: 4 };
-const th: React.CSSProperties = { fontSize: 9.5, textTransform: 'uppercase', color: '#6b5d42', padding: '5px 7px', fontWeight: 700 };
-const td: React.CSSProperties = { padding: '6px 7px', verticalAlign: 'top', color: '#1a1a1a' };
-const tag: React.CSSProperties = { fontSize: 9, fontWeight: 700, background: '#f0ece6', border: '1px solid #e0d8cc', borderRadius: 3, padding: '1px 5px', color: '#333' };
+const metaLabel: React.CSSProperties = { fontSize: '9pt', fontWeight: 700, textTransform: 'uppercase', color: '#6b5d42', letterSpacing: '0.05em' };
+const metaValue: React.CSSProperties = { fontSize: '12pt', fontWeight: 700, color: '#1a1a1a' };
+const metaSub: React.CSSProperties = { fontSize: '9pt', fontWeight: 600, color: '#3a3a3a' };
+const sigLabel: React.CSSProperties = { fontSize: '9pt', fontWeight: 700, textTransform: 'uppercase', color: '#6b5d42', letterSpacing: '0.07em', marginTop: 4 };
+const th: React.CSSProperties = { fontSize: '9pt', textTransform: 'uppercase', color: '#6b5d42', padding: '6px 7px', fontWeight: 700 };
+const td: React.CSSProperties = { padding: '7px 7px', verticalAlign: 'top', color: '#1a1a1a' };
+const tag: React.CSSProperties = { fontSize: '9pt', fontWeight: 700, background: '#f0ece6', border: '1px solid #e0d8cc', borderRadius: 3, padding: '1px 6px', color: '#333' };
 
 export default InvoiceDocument;

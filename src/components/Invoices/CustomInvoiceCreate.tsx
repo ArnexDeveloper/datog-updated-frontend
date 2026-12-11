@@ -117,8 +117,16 @@ const CustomInvoiceCreate: React.FC = () => {
         notes: notes || undefined,
       });
       const invoiceId = res?.data?.data?._id;
+      // WhatsApp never blocks creation: surface the outcome as a toast on the invoice page.
+      const created = res?.data?.data;
+      const waStatus = created?.whatsapp_status;
+      const toast = waStatus === 'skipped' || waStatus === 'failed'
+        ? { kind: 'warn', text: `Invoice saved. WhatsApp not sent: ${created?.whatsapp_error || 'unknown reason'}` }
+        : waStatus === 'pending'
+          ? { kind: 'ok', text: 'Invoice saved. Sending invoice on WhatsApp…' }
+          : { kind: 'ok', text: 'Invoice saved.' };
       if (invoiceId) {
-        navigate(`/invoices/${invoiceId}`);
+        navigate(`/invoices/${invoiceId}`, { state: { toast } });
       } else {
         navigate('/invoices');
       }

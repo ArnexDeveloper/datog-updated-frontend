@@ -70,6 +70,10 @@ interface Garment {
   status: string;
   category?: string;
   imageUrl?: string;
+  catalogCategory?: string;
+  catalogType?: string;
+  catalogVariant?: string;
+  selections?: { group?: string; values?: string[] }[];
   measurements?: Record<string, any>;
   accessories?: string[];
 }
@@ -265,11 +269,14 @@ const OrderDetail: React.FC = () => {
     specialInstructions?: string; notes?: string;
     measurements?: Record<string, any>; fromPackage?: boolean;
     accessories?: string[];
+    category?: string; catalogType?: string; catalogVariant?: string;
+    selections?: { group?: string; values?: string[] }[];
   }> = [
     ...order.garments.map(g => ({
       name: g.name, type: g.type, fit: g.fit, quantity: g.quantity,
       specialInstructions: g.specialInstructions, measurements: g.measurements,
       accessories: g.accessories,
+      category: g.category, catalogType: g.catalogType, catalogVariant: g.catalogVariant, selections: g.selections,
     })),
     ...(order.packages || []).flatMap(pkg =>
       pkg.garments.map(g => ({
@@ -490,6 +497,22 @@ const OrderDetail: React.FC = () => {
                       {garment.measurements.notes && (
                         <p className="mt-2 text-xs text-amber-700 italic">{garment.measurements.notes}</p>
                       )}
+                    </div>
+                  )}
+
+                  {(garment.catalogType || (garment.selections && garment.selections.length > 0)) && (
+                    <div className="mt-3 p-3 bg-amber-50 border border-amber-100 rounded text-sm">
+                      {garment.catalogType && (
+                        <div className="text-gray-900">
+                          <span className="font-medium text-gray-700">{garment.catalogCategory ? `${garment.catalogCategory} › ` : ''}</span>
+                          {garment.catalogType}{garment.catalogVariant ? ` · ${garment.catalogVariant}` : ''}
+                        </div>
+                      )}
+                      {(garment.selections || []).filter(sel => sel.group && sel.values && sel.values.length).map(sel => (
+                        <div key={sel.group} className="text-gray-900">
+                          <span className="font-medium text-gray-700">{sel.group}:</span> {sel.values!.join(', ')}
+                        </div>
+                      ))}
                     </div>
                   )}
 
@@ -806,7 +829,13 @@ const OrderDetail: React.FC = () => {
                     accessories: g.accessories,
                     specialInstructions: g.specialInstructions,
                     measurements: g.measurements || {},
+                    category: g.category,
+                    catalogType: g.catalogType,
+                    catalogVariant: g.catalogVariant,
+                    selections: g.selections,
                   },
+                  deliveryDate: order.deliveryDate,
+                  trialDate: order.trialDate,
                   assignedTo: order.assignedTo ? { name: order.assignedTo.name } : undefined,
                   notes: g.notes,
                 };
