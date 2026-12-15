@@ -20,8 +20,10 @@ const Customers = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filters, setFilters] = useState({
     isActive: 'all',
-    gender: 'all'
+    gender: 'all',
+    legacy: 'current' // current = hide imported old-register customers | include | only
   });
+  const [legacyBills, setLegacyBills] = useState<any[]>([]);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -51,7 +53,8 @@ const Customers = () => {
       const params = {
         search: searchTerm,
         isActive: filters.isActive,
-        gender: filters.gender !== 'all' ? filters.gender : undefined
+        gender: filters.gender !== 'all' ? filters.gender : undefined,
+        legacy: filters.legacy === 'current' ? undefined : filters.legacy
       };
       const response = await apiService.getCustomers(params);
       if (response.data.success) {
@@ -232,6 +235,13 @@ const Customers = () => {
     setCreditLoading(true);
     setAddCreditAmount('');
     setAddCreditDesc('');
+    setLegacyBills([]);
+    if (customer.isLegacyImport) {
+      try {
+        const r = await apiService.getCustomer(customer._id);
+        setLegacyBills(r.data?.data?.legacyBills || []);
+      } catch { /* non-fatal */ }
+    }
     try {
       const res = await (apiService as any).getCustomerCredit(customer._id);
       if (res.data.success) setCreditData(res.data.data);
@@ -346,6 +356,17 @@ const Customers = () => {
             <option value="female">Female</option>
             <option value="other">Other</option>
           </select>
+
+          <select
+            value={filters.legacy}
+            onChange={(e) => setFilters(prev => ({ ...prev, legacy: e.target.value }))}
+            className="filter-select"
+            title="Customers imported from the old bill register"
+          >
+            <option value="current">Current customers</option>
+            <option value="include">Current + Legacy</option>
+            <option value="only">Legacy only</option>
+          </select>
         </div>
       </div>
 
@@ -366,9 +387,9 @@ const Customers = () => {
           <tbody>
             {customers.map(customer => (
               <tr key={customer._id}>
-                <td className="customer-name">{customer.name}</td>
+                <td className="customer-name">{customer.name}{customer.isLegacyImport && <span style={{ marginLeft: 6, padding: '1px 6px', borderRadius: 8, fontSize: 10, fontWeight: 700, background: '#fef3c7', color: '#92400e' }}>Legacy</span>}</td>
                 <td>{customer.email}</td>
-                <td>{customer.phone}</td>
+                <td>{customer.phone || (customer.isLegacyImport ? '—' : '')}</td>
                 <td className="gender">
                   {customer.gender?.charAt(0).toUpperCase() + customer.gender?.slice(1) || 'N/A'}
                 </td>
@@ -412,7 +433,7 @@ const Customers = () => {
             <div key={customer._id} className="customer-mobile-card">
               <div className="customer-mobile-header">
                 <div className="customer-mobile-info">
-                  <h3>{customer.name}</h3>
+                  <h3>{customer.name}{customer.isLegacyImport && <span style={{ marginLeft: 6, padding: '1px 6px', borderRadius: 8, fontSize: 10, fontWeight: 700, background: '#fef3c7', color: '#92400e' }}>Legacy</span>}</h3>
                   <p>{customer.phone}</p>
                 </div>
                 <div className="customer-mobile-status">
@@ -679,6 +700,19 @@ const Customers = () => {
               <div>
                 <h2 style={{ fontSize: 16, fontWeight: 700, color: '#111' }}>{profileCustomer.name}</h2>
                 <p style={{ fontSize: 12, color: '#6b7280', marginTop: 2 }}>{profileCustomer.phone}{profileCustomer.email ? ` · ${profileCustomer.email}` : ''}</p>
+                {profileCustomer.isLegacyImport && (
+                  <div style={{ marginTop: 8 }}>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: '#92400e', marginBottom: 4 }}>
+                      Previous bills (old register — read only)
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                      {(legacyBills.length ? legacyBills.map((b: any) => b.billNo) : (profileCustomer.legacy?.billNos || [])).map((n: number, i: number) => (
+                        <span key={`${n}-${i}`} style={{ padding: '2px 8px', borderRadius: 10, background: '#fef3c7', color: '#92400e', fontSize: 11, fontWeight: 600 }}>#{n}</span>
+                      ))}
+                      {!(legacyBills.length || profileCustomer.legacy?.billNos?.length) && <span style={{ fontSize: 11, color: '#9ca3af' }}>No bill numbers recorded</span>}
+                    </div>
+                  </div>
+                )}
               </div>
               <button onClick={() => setProfileCustomer(null)}
                 style={{ border: '1px solid #d1d5db', background: '#fff', borderRadius: 6, padding: '4px 12px', fontSize: 12, cursor: 'pointer', color: '#374151' }}>
