@@ -370,8 +370,14 @@ const EnhancedCreateOrder: React.FC = () => {
 
   const getAllProducts = () => {
     const all: Array<{ name: string; category: string; categoryName: string }> = [];
+    const seen = new Set<string>();
     Object.entries(categoriesView).forEach(([key, cat]) => {
-      cat.items.forEach(item => all.push({ name: item, category: key, categoryName: cat.name }));
+      cat.items.forEach(item => {
+        const norm = item.trim().toLowerCase();
+        if (seen.has(norm)) return; // same product listed in two categories: show once
+        seen.add(norm);
+        all.push({ name: item, category: key, categoryName: cat.name });
+      });
     });
     return all;
   };
@@ -1072,7 +1078,7 @@ const EnhancedCreateOrder: React.FC = () => {
               <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 max-h-64 overflow-y-auto">
                 {selectedCategory ? (
                   (filteredProducts as string[]).map(item => (
-                    <button key={item} onClick={() => addProduct(item, selectedCategory)}
+                    <button key={`${selectedCategory}:${item}`} onClick={() => addProduct(item, selectedCategory)}
                       className="p-2 border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition-all">
                       <div className="text-2xl mb-1">{getProductIcon(item)}</div>
                       <div className="text-xs font-medium text-gray-900 line-clamp-2">{item}</div>
@@ -1080,7 +1086,7 @@ const EnhancedCreateOrder: React.FC = () => {
                   ))
                 ) : (
                   (filteredProducts as Array<{ name: string; category: string; categoryName: string }>).map(item => (
-                    <button key={item.name} onClick={() => addProduct(item.name, item.category)}
+                    <button key={`${item.category}:${item.name}`} onClick={() => addProduct(item.name, item.category)}
                       className="p-2 border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition-all">
                       <div className="text-2xl mb-1">{getProductIcon(item.name)}</div>
                       <div className="text-xs font-medium text-gray-900 line-clamp-2">{item.name}</div>
