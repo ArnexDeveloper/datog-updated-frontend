@@ -5,6 +5,7 @@
 // it had before (JobCards.tsx had this design; OrderDetail.tsx/
 // OrderDocuments.tsx used an older, visually different one — JobCardPrint.tsx).
 import React, { useEffect, useRef, useState } from 'react';
+import { fitLabel } from '../../utils/fitTypes';
 import { useReactToPrint } from 'react-to-print';
 import { useHindiText } from '../../hooks/useHindiText';
 import SkeletonLine from './SkeletonLine';
@@ -75,7 +76,7 @@ const GARMENT_TYPE_HI: Record<string, string> = {
 };
 
 const FIT_HI: Record<string, string> = {
-  slim: 'स्लिम', regular: 'रेगुलर', loose: 'ढीला', custom: 'कस्टम',
+  slim: 'स्लिम फिट', regular: 'रेगुलर फिट', uncle: 'अंकल फिट', medium: 'मीडियम', loose: 'ढीला', custom: 'कस्टम',
 };
 
 export type Lang = 'en' | 'hi';
@@ -239,7 +240,7 @@ const PrintableJobCard = React.forwardRef<HTMLDivElement, PrintableJobCardProps>
         </div>
         <div>
           <strong>{t.qty}:</strong> {job.garment?.quantity} &nbsp;
-          <strong>{t.fit}:</strong> {job.garment?.fit ? (lang === 'hi' ? (FIT_HI[job.garment.fit] || job.garment.fit) : job.garment.fit) : '—'}
+          <strong>{t.fit}:</strong> {job.garment?.fit ? (lang === 'hi' ? (FIT_HI[job.garment.fit] || fitLabel(job.garment.fit)) : fitLabel(job.garment.fit)) : '—'}
         </div>
         {job.garment?.accessories && job.garment.accessories.length > 0 && (
           <div><strong>{t.accessories}:</strong> {accessories.text}</div>

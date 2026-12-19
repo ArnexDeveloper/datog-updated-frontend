@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { apiService } from '../../services/api';
+import { fitLabel } from '../../utils/fitTypes';
 import OrderSummaryPrint from './OrderSummaryPrint';
 import { JobCardPrintPanel } from '../JobCards/PrintableJobCard';
 
@@ -101,7 +102,7 @@ const OrderDocuments: React.FC = () => {
       name: g.name || '',
       type: g.type || '',
       measurements: g.measurements || {},
-      fit: g.fit || 'regular'
+      fit: fitLabel(g.fit || 'regular')
     })) || [],
     notes: order.notes || ''
   };

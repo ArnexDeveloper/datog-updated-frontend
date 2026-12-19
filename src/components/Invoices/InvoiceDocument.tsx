@@ -1,4 +1,5 @@
 import React from 'react';
+import { fitLabel } from '../../utils/fitTypes';
 import DATOG_LOGO_DATA_URI from '../../assets/datogLogo';
 
 const COLORS = {
@@ -167,7 +168,7 @@ const buildRows = (order?: Order): Row[] => {
       garments: [],
       fabric: g.category === 'accessory' ? '' : fabricLabel(g),
       fabricSource: g.category === 'accessory' ? '' : sourceLabel(g.fabricSource),
-      fit: g.category === 'accessory' ? '' : (g.fit || ''),
+      fit: g.category === 'accessory' ? '' : fitLabel(g.fit),
       details: [formatSelections(g.selections), g.style || g.specialInstructions || ''].filter(Boolean).join(' — '),
       quantity: g.quantity || 1,
       rate: g.price || 0,

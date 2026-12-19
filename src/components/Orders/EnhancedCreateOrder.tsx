@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, Plus, ShoppingBag, User, Check, Calendar, DollarSign, Ruler } from 'lucide-react';
+import FitSelect from './FitSelect';
 import { apiService } from '../../services/api';
 import MeasurementGrid, { GridColumn, GridData, getGarmentBodyPart, setCatalogBodyParts } from './MeasurementGrid';
 import { validateTrialDate } from '../../utils/dateValidation';
@@ -158,6 +159,7 @@ interface Product {
   // Product-catalog picks (Category > Type > Variant + detailing/style options)
   catalogCategory?: string; catalogVariant?: string;
   selections?: Record<string, string[]>;
+  fit?: string;
 }
 
 // Shape of GET /api/catalog (see Settings > Product Catalog)
@@ -184,6 +186,7 @@ interface PackageGarment {
   customerFabricDetails: { description: string; type: string; color: string; quantity: number };
   accessories: string[]; measurements: Record<string, number>; notes: string;
   imageUrl?: string;
+  fit?: string;
 }
 
 interface Package {
@@ -412,7 +415,7 @@ const EnhancedCreateOrder: React.FC = () => {
       price: 0, quantity: 1, fabricSource: 'lounge', fabric: '', fabricUsed: 0,
       customerFabricDetails: { description: '', type: '', color: '', quantity: 0 },
       accessories: [], measurements: {}, specialInstructions: '', imageUrl: '',
-      catalogCategory: categoriesView[categoryKey]?.name, catalogVariant: '', selections: {}
+      catalogCategory: categoriesView[categoryKey]?.name, catalogVariant: '', selections: {}, fit: 'regular'
     };
     setProducts([...products, np]);
     setActiveProductType(productName);
@@ -482,7 +485,7 @@ const EnhancedCreateOrder: React.FC = () => {
         productName: name, productIco: g?.ico || '📦',
         fabricSource: 'lounge', fabric: '', fabricUsed: 0,
         customerFabricDetails: { description: '', type: '', color: '', quantity: 0 },
-        accessories: [], measurements: {}, notes: ''
+        accessories: [], measurements: {}, notes: '', fit: 'regular'
       };
     });
     const pkg: Package = { id, price: pickerPrice, quantity: pickerQty, garments };
@@ -724,7 +727,7 @@ const EnhancedCreateOrder: React.FC = () => {
                 .filter(([, values]) => values.length > 0)
                 .map(([group, values]) => ({ group, values }))
             }),
-            specialInstructions: p.specialInstructions || '', fit: 'regular',
+            specialInstructions: p.specialInstructions || '', fit: p.category === 'ACCESSORIES' ? undefined : (p.fit || 'regular'),
             fabricSource: p.fabricSource, accessories: p.accessories || [],
             imageUrl: p.imageUrl || '',
             measurementData: hasMeas
@@ -745,6 +748,7 @@ const EnhancedCreateOrder: React.FC = () => {
             const hasMeas = Object.values(gridMeas).some(v => v !== '' && v !== undefined);
             return {
               type: mapToGarmentType(g.productName), name: g.productName,
+              fit: PACKAGE_GARMENT_OPTIONS.find(o => o.name === g.productName)?.cat === 'Accessories' ? undefined : (g.fit || 'regular'),
               fabricSource: g.fabricSource, accessories: g.accessories || [],
               notes: g.notes || '', imageUrl: g.imageUrl || '',
               measurementData: hasMeas
@@ -1299,6 +1303,9 @@ const EnhancedCreateOrder: React.FC = () => {
                           ℹ️ Price is set once for the whole package above. Fill fabric and accessories for each garment tab.
                         </div>
                         <div className="space-y-4">
+                          {gDef?.cat !== 'Accessories' && (
+                            <FitSelect value={garment.fit} onChange={v => updateGarment(pkg.id, garment.id, 'fit', v)} />
+                          )}
                           {/* Fabric */}
                           {renderFabricForm(
                             `${pkg.id}_${garment.id}`,
@@ -1421,6 +1428,10 @@ const EnhancedCreateOrder: React.FC = () => {
                                 className="w-full px-3 py-2 text-sm border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none" />
                             </div>
                           </div>
+                          {/* Fit (not for accessories) */}
+                          {product.category !== 'ACCESSORIES' && (
+                            <FitSelect value={product.fit} onChange={v => updateProduct(product.id, 'fit', v)} />
+                          )}
                           {/* Image */}
                           <div className="p-3 bg-purple-50 border-2 border-purple-200 rounded-lg">
                             <label className="block text-xs font-semibold text-purple-900 mb-2">Product Reference Image</label>

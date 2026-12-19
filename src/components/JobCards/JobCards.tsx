@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { fitOptionsFor, fitLabel } from '../../utils/fitTypes';
 import { useReactToPrint } from 'react-to-print';
 import { apiService } from '../../services/api';
 import CustomerPicker, { PickedCustomer } from '../Invoices/CustomerPicker';
@@ -845,8 +846,8 @@ const EditModal: React.FC<EditModalProps> = ({ job, employees, onClose, onSaved 
                 <div className="jc-form-group">
                   <label>Fit</label>
                   <select name="garmentFit" value={form.garmentFit} onChange={handleChange}>
-                    {['slim','regular','loose','custom'].map(f => (
-                      <option key={f} value={f}>{f}</option>
+                    {fitOptionsFor(form.garmentFit).map(o => (
+                      <option key={o.value} value={o.value}>{o.label}</option>
                     ))}
                   </select>
                 </div>
@@ -1159,7 +1160,7 @@ const JobCards = () => {
                                 <h4 className="jc-section-title">Garment Details</h4>
                                 <div className="jc-info-grid">
                                   <div><span className="jc-info-label">Type</span><span>{j.garment?.type}</span></div>
-                                  <div><span className="jc-info-label">Fit</span><span>{j.garment?.fit || '–'}</span></div>
+                                  <div><span className="jc-info-label">Fit</span><span>{fitLabel(j.garment?.fit) || '–'}</span></div>
                                   <div><span className="jc-info-label">Quantity</span><span>{j.garment?.quantity}</span></div>
                                   <div><span className="jc-info-label">Priority</span><span className={`jc-priority-${j.priority}`}>{j.priority}</span></div>
                                   {j.garment?.fabric && (

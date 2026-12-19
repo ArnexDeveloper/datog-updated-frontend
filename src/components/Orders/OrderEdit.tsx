@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { apiService } from '../../services/api';
 import { validateTrialDate } from '../../utils/dateValidation';
+import { fitOptionsFor } from '../../utils/fitTypes';
 import { getMeasurementFields, GARMENT_TYPE_GROUPS, ALL_GARMENT_TYPE_VALUES, resolveGarmentType } from '../../utils/garmentTypes';
 
 interface MeasurementData {
@@ -366,6 +367,7 @@ const OrderEdit: React.FC = () => {
             fabricUsed: g.fabricUsed,
             customerFabricDetails: g.customerFabricDetails,
             accessories: g.accessories || [],
+            fit: g.fit || undefined,
             notes: g.notes || '',
             imageUrl: g.imageUrl || '',
             status: g.status,
@@ -635,12 +637,11 @@ const OrderEdit: React.FC = () => {
                       </div>
                       <div>
                         <label className="block text-xs font-medium text-gray-700 mb-1">Fit</label>
-                        <select value={garment.fit}
+                        <select value={garment.fit || 'regular'}
                           onChange={(e) => handleGarmentChange(index, 'fit', e.target.value)}
+                          disabled={garment.category === 'accessory'}
                           className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm">
-                          <option value="slim">Slim</option>
-                          <option value="regular">Regular</option>
-                          <option value="loose">Loose</option>
+                          {fitOptionsFor(garment.fit).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                         </select>
                       </div>
                       <div>
@@ -819,6 +820,15 @@ const OrderEdit: React.FC = () => {
                               <span className="text-xs font-bold text-amber-700 bg-amber-100 rounded px-1.5 py-0.5">{gi + 1}</span>
                               <span className="font-medium text-sm text-gray-900">{g.name}</span>
                               <span className="text-xs text-gray-500 capitalize">{g.type}</span>
+                            </div>
+
+                            <div className="mb-2">
+                              <label className="block text-xs font-medium text-gray-700 mb-1">Fit</label>
+                              <select value={g.fit || 'regular'}
+                                onChange={(e) => handlePackageGarmentChange(pkgIndex, gi, 'fit', e.target.value)}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm">
+                                {fitOptionsFor(g.fit).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                              </select>
                             </div>
 
                             <div className="mb-2">

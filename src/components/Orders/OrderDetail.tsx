@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { fitLabel } from '../../utils/fitTypes';
 import { useParams, useNavigate } from 'react-router-dom';
 import { apiService } from '../../services/api';
 import { JobCardPrintPanel } from '../JobCards/PrintableJobCard';
@@ -80,6 +81,7 @@ interface Garment {
 
 interface PackageGarment {
   _id: string;
+  fit?: string;
   type: string;
   name: string;
   fabricSource?: string;
@@ -408,7 +410,7 @@ const OrderDetail: React.FC = () => {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                     <div>
                       <span className="font-medium text-gray-700">Fit:</span>
-                      <span className="ml-2 text-gray-900 capitalize">{garment.fit}</span>
+                      <span className="ml-2 text-gray-900">{fitLabel(garment.fit) || '—'}</span>
                     </div>
                     {garment.style && (
                       <div>
@@ -579,6 +581,7 @@ const OrderDetail: React.FC = () => {
                               <span className="text-xs font-bold text-amber-700 bg-amber-100 rounded px-1.5 py-0.5">{gi + 1}</span>
                               <span className="font-medium text-sm text-gray-900">{g.name}</span>
                               <span className="text-xs text-gray-500 capitalize">{g.type}</span>
+                              {g.fit && <span className="text-xs text-gray-700 font-medium">· {fitLabel(g.fit)}</span>}
                             </div>
                             {g.status && (
                               <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${getStatusColor(g.status)}`}>
