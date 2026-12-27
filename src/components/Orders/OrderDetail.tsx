@@ -825,6 +825,7 @@ const OrderDetail: React.FC = () => {
                 if (!g) return <p className="text-sm text-gray-500">No garment found.</p>;
                 const job = {
                   jobNumber: `${selectedGarmentIndex + 1}`,
+                  billNumber: (order as any).billNumber,
                   order: { orderNumber: order.orderNumber },
                   garment: {
                     name: g.name,

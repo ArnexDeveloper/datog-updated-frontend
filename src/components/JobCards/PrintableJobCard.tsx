@@ -85,7 +85,7 @@ export const T = {
   en: {
     shopName:     "DA TOG'S DESIGNER LOUNGE",
     jobCard:      '*** JOB CARD ***',
-    jobNo:        'Job #',
+    billNo:       'Bill No',
     order:        'Order',
     garment:      'Garment',
     qty:          'Qty',
@@ -121,7 +121,7 @@ export const T = {
   hi: {
     shopName:     'दा टोग्स डिज़ाइनर लाउंज',
     jobCard:      '*** जॉब कार्ड ***',
-    jobNo:        'जॉब नं.',
+    billNo:       'बिल नं.',
     order:        'ऑर्डर',
     garment:      'कपड़ा',
     qty:          'मात्रा',
@@ -160,7 +160,8 @@ export const T = {
 // JobCard record (JobCards module) or is assembled from order + garment
 // data (Order module / Order Documents — there's no JobCard record yet).
 export interface PrintableJob {
-  jobNumber: string;
+  jobNumber: string; // internal; never printed
+  billNumber?: string; // invoice number without "INV-"
   order?: { orderNumber?: string };
   garment?: {
     name?: string;
@@ -232,7 +233,7 @@ const PrintableJobCard = React.forwardRef<HTMLDivElement, PrintableJobCardProps>
 
       {/* Job info */}
       <div style={{ fontSize: '15px', lineHeight: '1.7', fontWeight: 700 }}>
-        <div><strong>{t.jobNo}:</strong> {job.jobNumber}</div>
+        <div style={{ fontSize: '24px', lineHeight: '1.3' }}><strong>{t.billNo}:</strong> {job.billNumber || '—'}</div>
         <div><strong>{t.order}:</strong> {job.order?.orderNumber || '—'}</div>
         <div>
           <strong>{t.garment}:</strong> {job.garment?.name} ({job.garment?.catalogType

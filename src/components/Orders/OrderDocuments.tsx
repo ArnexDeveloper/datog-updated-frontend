@@ -112,6 +112,7 @@ const OrderDocuments: React.FC = () => {
   const selectedGarment = order.garments?.[selectedGarmentIndex];
   const job = {
     jobNumber: `${selectedGarmentIndex + 1}`,
+    billNumber: (order as any).billNumber,
     order: { orderNumber: order.orderNumber },
     garment: {
       name: selectedGarment?.name || 'N/A',

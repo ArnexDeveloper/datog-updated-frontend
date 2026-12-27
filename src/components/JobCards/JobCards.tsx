@@ -162,7 +162,7 @@ interface BlankPrintableCardProps {
   jobNo: string;
 }
 
-const BlankPrintableCard = React.forwardRef<HTMLDivElement, BlankPrintableCardProps>(({ lang, gender, category, jobNo }, ref) => {
+const BlankPrintableCard = React.forwardRef<HTMLDivElement, BlankPrintableCardProps>(({ lang, gender, category }, ref) => {
   const t = T[lang];
   const blankLine = '_'.repeat(22);
   const printFields = getOrderedFields(gender, category === 'bottom' ? 'lower' : 'upper');
@@ -178,7 +178,7 @@ const BlankPrintableCard = React.forwardRef<HTMLDivElement, BlankPrintableCardPr
       <div style={{ borderTop: '1px dashed #000', margin: '3px 0' }} />
 
       <div style={{ fontSize: '15px', lineHeight: '2', fontWeight: 700 }}>
-        <div><strong>{t.jobNo}:</strong> {jobNo || '…'}</div>
+        <div style={{ fontSize: '24px', lineHeight: '1.3' }}><strong>{t.billNo}:</strong> ___________</div>
         <div><strong>{t.gender}:</strong> {gender === 'male' ? t.male : t.female} &nbsp; <strong>{t.category}:</strong> {category === 'upper' ? t.upper : t.bottom}</div>
         <div><strong>{t.garment}:</strong> {blankLine}</div>
         <div><strong>{t.fit}:</strong> _______________</div>
