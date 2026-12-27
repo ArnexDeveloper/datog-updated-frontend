@@ -236,12 +236,10 @@ const Customers = () => {
     setAddCreditAmount('');
     setAddCreditDesc('');
     setLegacyBills([]);
-    if (customer.isLegacyImport) {
-      try {
-        const r = await apiService.getCustomer(customer._id);
-        setLegacyBills(r.data?.data?.legacyBills || []);
-      } catch { /* non-fatal */ }
-    }
+    try {
+      const r = await apiService.getCustomer(customer._id);
+      setLegacyBills(r.data?.data?.legacyBills || []);
+    } catch { /* non-fatal */ }
     try {
       const res = await (apiService as any).getCustomerCredit(customer._id);
       if (res.data.success) setCreditData(res.data.data);
@@ -700,7 +698,7 @@ const Customers = () => {
               <div>
                 <h2 style={{ fontSize: 16, fontWeight: 700, color: '#111' }}>{profileCustomer.name}</h2>
                 <p style={{ fontSize: 12, color: '#6b7280', marginTop: 2 }}>{profileCustomer.phone}{profileCustomer.email ? ` · ${profileCustomer.email}` : ''}</p>
-                {profileCustomer.isLegacyImport && (
+                {(profileCustomer.isLegacyImport || legacyBills.length > 0) && (
                   <div style={{ marginTop: 8 }}>
                     <div style={{ fontSize: 11, fontWeight: 700, color: '#92400e', marginBottom: 4 }}>
                       Previous bills (old register — read only)
