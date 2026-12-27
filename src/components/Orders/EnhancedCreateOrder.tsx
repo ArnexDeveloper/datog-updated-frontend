@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import QuantityInput, { quantityError } from '../common/QuantityInput';
 import { useNavigate } from 'react-router-dom';
 import { Search, Plus, ShoppingBag, User, Check, Calendar, DollarSign, Ruler } from 'lucide-react';
 import FitSelect from './FitSelect';
@@ -702,6 +703,9 @@ const EnhancedCreateOrder: React.FC = () => {
   };
 
   const handleSubmit = async () => {
+    const qtyErr = products.map(p => quantityError(p.quantity, p.name || 'a product')).find(Boolean)
+      || packages.map(p => quantityError(p.quantity, 'a package')).find(Boolean);
+    if (qtyErr) { setError(qtyErr); return; }
     if (!deliveryDate) { setError('Please select a delivery date'); return; }
     if (!isValidDeliveryDate(deliveryDate)) { setError('Please enter a valid delivery date'); return; }
     const trialErr = validateTrialDate(trialDate, todayStr, deliveryDate);
@@ -1168,8 +1172,8 @@ const EnhancedCreateOrder: React.FC = () => {
                       </div>
                       <div>
                         <label className="block text-xs font-medium text-gray-600 mb-1">Quantity</label>
-                        <input type="number" min="1" value={pickerQty || ''}
-                          onChange={e => setPickerQty(parseInt(e.target.value) || 1)}
+                        <QuantityInput value={pickerQty}
+                          onChange={setPickerQty}
                           className="w-full h-9 px-3 border border-gray-300 rounded-md text-sm" />
                       </div>
                     </div>
@@ -1266,8 +1270,8 @@ const EnhancedCreateOrder: React.FC = () => {
                         </div>
                         <div>
                           <label className="block text-xs font-medium text-gray-600 mb-1">Quantity</label>
-                          <input type="number" min="1" value={pkg.quantity || ''}
-                            onChange={e => updatePackage(pkg.id, 'quantity', parseInt(e.target.value) || 1)}
+                          <QuantityInput value={pkg.quantity}
+                            onChange={q => updatePackage(pkg.id, 'quantity', q)}
                             className="w-full h-9 px-3 border border-gray-300 rounded-md text-sm" />
                         </div>
                       </div>
@@ -1423,8 +1427,8 @@ const EnhancedCreateOrder: React.FC = () => {
                             </div>
                             <div>
                               <label className="block text-xs font-semibold text-gray-700 mb-1">Quantity</label>
-                              <input type="number" min="1" value={product.quantity || ''}
-                                onChange={e => updateProduct(product.id, 'quantity', parseInt(e.target.value) || 1)}
+                              <QuantityInput value={product.quantity}
+                                onChange={q => updateProduct(product.id, 'quantity', q)}
                                 className="w-full px-3 py-2 text-sm border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none" />
                             </div>
                           </div>

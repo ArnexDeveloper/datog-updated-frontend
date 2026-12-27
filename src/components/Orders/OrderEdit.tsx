@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import QuantityInput, { quantityError } from '../common/QuantityInput';
 import { useParams, useNavigate } from 'react-router-dom';
 import { apiService } from '../../services/api';
 import { validateTrialDate } from '../../utils/dateValidation';
@@ -249,6 +250,10 @@ const OrderEdit: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!order) return;
+
+    const qtyErr = formData.garments.map((g: any) => quantityError(g.quantity, g.name || 'a garment')).find(Boolean)
+      || formData.packages.map((p: any) => quantityError(p.quantity, 'a package')).find(Boolean);
+    if (qtyErr) { setError(qtyErr); return; }
 
     const trialErr = validateTrialDate(
       formData.trialDate,
@@ -625,8 +630,8 @@ const OrderEdit: React.FC = () => {
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-3">
                       <div>
                         <label className="block text-xs font-medium text-gray-700 mb-1">Quantity</label>
-                        <input type="number" value={garment.quantity || ''}
-                          onChange={(e) => handleGarmentChange(index, 'quantity', parseInt(e.target.value) || 1)}
+                        <QuantityInput value={garment.quantity}
+                          onChange={(q) => handleGarmentChange(index, 'quantity', q)}
                           min="1" className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm" />
                       </div>
                       <div>
@@ -789,8 +794,8 @@ const OrderEdit: React.FC = () => {
                     <div className="px-4 py-3 bg-white grid grid-cols-1 md:grid-cols-3 gap-3">
                       <div>
                         <label className="block text-xs font-medium text-gray-700 mb-1">Quantity</label>
-                        <input type="number" value={pkg.quantity || ''}
-                          onChange={(e) => handlePackageChange(pkgIndex, 'quantity', parseInt(e.target.value) || 1)}
+                        <QuantityInput value={pkg.quantity}
+                          onChange={(q) => handlePackageChange(pkgIndex, 'quantity', q)}
                           min="1" className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm" />
                       </div>
                       <div>

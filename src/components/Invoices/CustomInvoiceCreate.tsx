@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import QuantityInput, { quantityError } from '../common/QuantityInput';
 import { useNavigate } from 'react-router-dom';
 import { apiService } from '../../services/api';
 import CustomerPicker, { PickedCustomer } from './CustomerPicker';
@@ -101,6 +102,8 @@ const CustomInvoiceCreate: React.FC = () => {
       setError('Please add at least one line item with a description');
       return;
     }
+    const qtyErr = validItems.map(it => quantityError(it.quantity, it.description.trim())).find(Boolean);
+    if (qtyErr) { setError(qtyErr); return; }
     try {
       setSaving(true);
       const res = await apiService.createCustomInvoice({
@@ -202,7 +205,7 @@ const CustomInvoiceCreate: React.FC = () => {
             <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 70px 70px 100px 100px 32px', gap: 8, marginBottom: 6, alignItems: 'center' }}>
               <input type="text" value={it.description} onChange={e => updateItem(i, 'description', e.target.value)} placeholder="e.g. Blazer alteration" style={inputStyle} />
               <input type="text" value={it.size} onChange={e => updateItem(i, 'size', e.target.value)} placeholder="e.g. M" style={inputStyle} />
-              <input type="number" min={1} value={it.quantity || ''} onChange={e => updateItem(i, 'quantity', e.target.value)} style={inputStyle} />
+              <QuantityInput value={it.quantity} onChange={q => updateItem(i, 'quantity', String(q))} style={inputStyle} />
               <input type="number" min={0} value={it.rate || ''} onChange={e => updateItem(i, 'rate', e.target.value)} style={inputStyle} />
               <div style={{ fontSize: 13, fontWeight: 500, textAlign: 'right', color: '#111827' }}>
                 {fmt((it.quantity || 0) * (it.rate || 0))}

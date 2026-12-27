@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiService } from '../../services/api';
+import QuantityInput, { quantityError } from '../common/QuantityInput';
 
 interface Customer {
   _id: string;
@@ -63,6 +64,8 @@ const SimpleCreateOrder: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const qtyErr = quantityError(formData.quantity, 'this order');
+    if (qtyErr) { setError(qtyErr); return; }
     setLoading(true);
     setError('');
     setSuccess('');
@@ -234,13 +237,11 @@ const SimpleCreateOrder: React.FC = () => {
                 <label htmlFor="quantity" className="block text-sm font-medium text-gray-700 mb-2">
                   Quantity *
                 </label>
-                <input
-                  type="number"
+                <QuantityInput
                   id="quantity"
                   name="quantity"
-                  value={formData.quantity || ''}
-                  onChange={handleInputChange}
-                  min="1"
+                  value={formData.quantity}
+                  onChange={q => setFormData(prev => ({ ...prev, quantity: q }))}
                   required
                   className="block w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
                 />
