@@ -4,6 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { apiService } from '../../services/api';
 import { validateTrialDate } from '../../utils/dateValidation';
 import { fitError } from '../../utils/fitTypes';
+import { classifyBodyPart, isLowerName } from '../../utils/bodyPart';
 import FitSelect from './FitSelect';
 import { getMeasurementFields, GARMENT_TYPE_GROUPS, ALL_GARMENT_TYPE_VALUES, resolveGarmentType } from '../../utils/garmentTypes';
 
@@ -309,6 +310,10 @@ const OrderEdit: React.FC = () => {
             customer: order.customer._id,
             garmentType: resolvedType,
             unit: 'inch',
+            // New records carry gender + body part like ones made at order creation,
+            // so they print the right chart (existing records are left untouched).
+            ...(order.customer?.gender && { gender: order.customer.gender }),
+            bodyPart: isLowerName(g.type) ? 'lower' : classifyBodyPart(g.catalogType || g.name),
             ...numericFields,
             notes: mData.notes || undefined
           };

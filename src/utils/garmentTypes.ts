@@ -5,6 +5,7 @@
 // stops the Order/JobCard garment-type enums from silently drifting apart
 // again the way they had before (see models/JobCard.js's comment).
 import { getOrderedFields } from '../components/Orders/MeasurementGrid';
+import { isLowerName } from './bodyPart';
 
 export interface MeasurementFieldDef {
   key: string;
@@ -26,10 +27,6 @@ export const NO_MEASUREMENT_ACCESSORIES = [
 // Catalog type ids (this file's own lowercase ids, not MeasurementGrid's
 // Title Case garment names) that count as "lower body" for the purpose of
 // picking the right fixed-order chart below.
-const BOTTOM_TYPE_IDS = [
-  'trousers', 'pant', 'pajamas', 'shalwars', 'salwar', 'dhoti', 'arhems',
-  'paticoats', 'skirts', 'skirt', 'garara', 'sharara', 'churidar'
-];
 
 // Returns the measurement fields relevant to a garment type, for a given
 // customer gender. This defers to the SAME fixed-order, gender + body-part
@@ -46,7 +43,7 @@ export const getMeasurementFields = (type: string, gender?: string): Measurement
   if (['belts'].includes(t))
     return [{ key: 'waist', label: 'Waist', placeholder: '34' }];
 
-  const bodyPart = BOTTOM_TYPE_IDS.includes(t) ? 'lower' : 'upper';
+  const bodyPart = isLowerName(t) ? 'lower' : 'upper';
   return getOrderedFields(gender, bodyPart).map(([field, label]) => ({
     key: field,
     label,

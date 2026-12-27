@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { Search, Plus, ShoppingBag, User, Check, Calendar, DollarSign, Ruler } from 'lucide-react';
 import FitSelect from './FitSelect';
 import { fitError } from '../../utils/fitTypes';
+import { pickSavedMeasurement } from '../../utils/measurementProfile';
 import { apiService } from '../../services/api';
 import MeasurementGrid, { GridColumn, GridData, getGarmentBodyPart, setCatalogBodyParts } from './MeasurementGrid';
 import { validateTrialDate } from '../../utils/dateValidation';
@@ -672,10 +673,12 @@ const EnhancedCreateOrder: React.FC = () => {
       const measurements = r.data?.data?.measurements || [];
       if (!measurements.length) { setError('No saved measurement profile found for this customer'); return; }
 
-      const byType: Record<string, any> = {};
-      measurements.forEach((m: any) => { byType[m.garmentType] = m; });
+      // Match on garment type AND body part (+ gender) so an upper garment never
+      // picks up a lower garment's saved numbers (several garments share a type).
+      const pickFor = (col: GridColumn) =>
+        pickSavedMeasurement(measurements, mapToGarmentType(col.garmentName), getGarmentBodyPart(col.garmentName), customer.gender);
 
-      const matchedCols = gridColumns.filter(col => byType[mapToGarmentType(col.garmentName)]);
+      const matchedCols = gridColumns.filter(col => pickFor(col));
       if (matchedCols.length === 0) {
         setError('No matching saved measurements found for the garments in this order');
         return;
@@ -684,7 +687,7 @@ const EnhancedCreateOrder: React.FC = () => {
       setMeasurementGrid(prev => {
         const next = { ...prev };
         matchedCols.forEach(col => {
-          const m = byType[mapToGarmentType(col.garmentName)];
+          const m = pickFor(col);
           const colGrid: Record<string, string> = { ...(next[col.id] || {}) };
           Object.entries(SCHEMA_TO_GRID_FIELD).forEach(([schemaField, rowKey]) => {
             const val = m[schemaField];

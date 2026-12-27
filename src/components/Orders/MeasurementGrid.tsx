@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo } from 'react';
+import { isLowerName, setCatalogBodyParts as registerCatalogBodyParts, classifyBodyPart, BodyPart } from '../../utils/bodyPart';
 
 // ─── Measurement row definitions ──────────────────────────────────────────
 // Fixed-order, gender + body-part measurement chart. `field` is the
@@ -72,10 +73,6 @@ export function getOrderedFields(gender?: string, bodyPart?: string): FieldDef[]
 
 // ─── N/A logic ────────────────────────────────────────────────────────────
 
-const BOTTOM_GARMENTS = new Set([
-  'Trousers','Pajamas','Shalwars','Dhoti','Arhems','Petticoats',
-  'Skirts','Garara','Sharara','Churidar',
-]);
 const SHORT_UPPERS = new Set([
   'Shirt','Blouse','West Coat','Nehru','Blazer','Jothpuri',
   'Shrug','Jackets','Over Coat','Trench Coats',
@@ -93,15 +90,16 @@ const LONG_UPPERS = new Set([
 // body part ('lower' = Bottoms measurement form, 'upper' = Uppers/Waistcoats/
 // Blazers). The order form registers them here so every lookup below treats a
 // catalog type the same as the built-in garment names above.
-let CATALOG_BODY_PART: Record<string, 'upper' | 'lower'> = {};
-export function setCatalogBodyParts(map: Record<string, 'upper' | 'lower'>) {
+let CATALOG_BODY_PART: Record<string, BodyPart> = {};
+export function setCatalogBodyParts(map: Record<string, BodyPart>) {
   CATALOG_BODY_PART = map;
+  registerCatalogBodyParts(map); // the shared classifier needs the same map
 }
 
 export function isNACell(rowKey: string, garmentName: string): boolean {
   if (rowKey === 'notes') return false;
   const catalogPart = CATALOG_BODY_PART[garmentName];
-  const isBottom = catalogPart ? catalogPart === 'lower' : BOTTOM_GARMENTS.has(garmentName);
+  const isBottom = catalogPart ? catalogPart === 'lower' : isLowerName(garmentName);
   const isUpper  = catalogPart ? catalogPart === 'upper' : (SHORT_UPPERS.has(garmentName) || LONG_UPPERS.has(garmentName));
   if (rowKey.startsWith('upper_')) return isBottom;
   if (rowKey.startsWith('lower_')) return isUpper;
@@ -112,8 +110,7 @@ export function isNACell(rowKey: string, garmentName: string): boolean {
 // document can be tagged with the matching bodyPart. Unclassified garments
 // (not in any of the three sets) are treated as upper by default.
 export function getGarmentBodyPart(garmentName: string): 'upper' | 'lower' {
-  if (CATALOG_BODY_PART[garmentName]) return CATALOG_BODY_PART[garmentName];
-  return BOTTOM_GARMENTS.has(garmentName) ? 'lower' : 'upper';
+  return classifyBodyPart(garmentName);
 }
 
 // ─── Column grouping ──────────────────────────────────────────────────────
