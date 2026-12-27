@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import QuantityInput, { quantityError } from '../common/QuantityInput';
+import SpecTypeInput, { MAX_SPEC_BUTTONS, hasSpec } from '../common/SpecTypeInput';
 import { useNavigate } from 'react-router-dom';
 import { Search, Plus, ShoppingBag, User, Check, Calendar, DollarSign, Ruler } from 'lucide-react';
 import FitSelect from './FitSelect';
@@ -839,13 +840,29 @@ const EnhancedCreateOrder: React.FC = () => {
           </button>
           {isOpen && (
             <div className="grid grid-cols-2 md:grid-cols-3 gap-2 px-3 pb-3">
-              {g.options.map(opt => {
+              {g.options.slice(0, MAX_SPEC_BUTTONS).map(opt => {
                 const active = chosen.includes(opt);
                 return box(opt, opt, active, () => {
                   if (g.inputType === 'multi') setGroup(g.name, active ? chosen.filter(v => v !== opt) : [...chosen, opt]);
                   else setGroup(g.name, active ? [] : [opt]);
                 });
               })}
+              {/* Picked values that aren't one of the 6 buttons (typed, or a later preset) */}
+              {chosen.filter(v => !g.options.slice(0, MAX_SPEC_BUTTONS).includes(v)).map(v => (
+                <span key={`x:${v}`} className="flex items-center justify-between gap-1.5 p-2 rounded-lg border bg-blue-50 border-blue-400 text-xs font-medium">
+                  <span className="truncate">{v}</span>
+                  <button type="button" aria-label={`Remove ${v}`} className="text-gray-500 hover:text-red-600"
+                    onClick={() => setGroup(g.name, chosen.filter(c => c !== v))}>×</button>
+                </span>
+              ))}
+              <SpecTypeInput
+                listId={`spec-${key}`}
+                suggestions={g.options.slice(MAX_SPEC_BUTTONS)}
+                onAdd={val => {
+                  if (hasSpec(chosen, val)) return;
+                  setGroup(g.name, g.inputType === 'multi' ? [...chosen, val] : [val]);
+                }}
+              />
             </div>
           )}
         </div>
