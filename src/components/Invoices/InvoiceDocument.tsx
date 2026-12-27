@@ -36,6 +36,7 @@ interface Garment {
   fabricName?: string;
   customerFabricDetails?: { description?: string; type?: string; color?: string };
   fit?: string;
+  fitOther?: string;
   style?: string;
   specialInstructions?: string;
   price?: number;
@@ -168,7 +169,7 @@ const buildRows = (order?: Order): Row[] => {
       garments: [],
       fabric: g.category === 'accessory' ? '' : fabricLabel(g),
       fabricSource: g.category === 'accessory' ? '' : sourceLabel(g.fabricSource),
-      fit: g.category === 'accessory' ? '' : fitLabel(g.fit),
+      fit: g.category === 'accessory' ? '' : fitLabel(g.fit, g.fitOther),
       details: [formatSelections(g.selections), g.style || g.specialInstructions || ''].filter(Boolean).join(' — '),
       quantity: g.quantity || 1,
       rate: g.price || 0,

@@ -65,6 +65,7 @@ interface Garment {
   fabricName?: string;
   fabricUsed?: number;
   fit: string;
+  fitOther?: string;
   style?: string;
   specialInstructions?: string;
   price: number;
@@ -82,6 +83,7 @@ interface Garment {
 interface PackageGarment {
   _id: string;
   fit?: string;
+  fitOther?: string;
   type: string;
   name: string;
   fabricSource?: string;
@@ -267,7 +269,7 @@ const OrderDetail: React.FC = () => {
   // order.garments at all, so that alone was leaving "Print Job Card" with
   // nothing to show.
   const printableGarments: Array<{
-    name: string; type: string; fit?: string; quantity?: number;
+    name: string; type: string; fit?: string; fitOther?: string; quantity?: number;
     specialInstructions?: string; notes?: string;
     measurements?: Record<string, any>; fromPackage?: boolean;
     accessories?: string[];
@@ -275,14 +277,14 @@ const OrderDetail: React.FC = () => {
     selections?: { group?: string; values?: string[] }[];
   }> = [
     ...order.garments.map(g => ({
-      name: g.name, type: g.type, fit: g.fit, quantity: g.quantity,
+      name: g.name, type: g.type, fit: g.fit, fitOther: g.fitOther, quantity: g.quantity,
       specialInstructions: g.specialInstructions, measurements: g.measurements,
       accessories: g.accessories,
       category: g.category, catalogType: g.catalogType, catalogVariant: g.catalogVariant, selections: g.selections,
     })),
     ...(order.packages || []).flatMap(pkg =>
       pkg.garments.map(g => ({
-        name: g.name, type: g.type, notes: g.notes, quantity: pkg.quantity,
+        name: g.name, type: g.type, fit: g.fit, fitOther: g.fitOther, notes: g.notes, quantity: pkg.quantity,
         measurements: g.measurements, fromPackage: true,
         accessories: g.accessories,
       }))
@@ -410,7 +412,7 @@ const OrderDetail: React.FC = () => {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                     <div>
                       <span className="font-medium text-gray-700">Fit:</span>
-                      <span className="ml-2 text-gray-900">{fitLabel(garment.fit) || '—'}</span>
+                      <span className="ml-2 text-gray-900">{fitLabel(garment.fit, garment.fitOther) || '—'}</span>
                     </div>
                     {garment.style && (
                       <div>
@@ -581,7 +583,7 @@ const OrderDetail: React.FC = () => {
                               <span className="text-xs font-bold text-amber-700 bg-amber-100 rounded px-1.5 py-0.5">{gi + 1}</span>
                               <span className="font-medium text-sm text-gray-900">{g.name}</span>
                               <span className="text-xs text-gray-500 capitalize">{g.type}</span>
-                              {g.fit && <span className="text-xs text-gray-700 font-medium">· {fitLabel(g.fit)}</span>}
+                              {fitLabel(g.fit, g.fitOther) && <span className="text-xs text-gray-700 font-medium">· {fitLabel(g.fit, g.fitOther)}</span>}
                             </div>
                             {g.status && (
                               <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${getStatusColor(g.status)}`}>
@@ -829,6 +831,7 @@ const OrderDetail: React.FC = () => {
                     type: g.type,
                     quantity: g.quantity,
                     fit: g.fit,
+                    fitOther: g.fitOther,
                     accessories: g.accessories,
                     specialInstructions: g.specialInstructions,
                     measurements: g.measurements || {},

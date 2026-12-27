@@ -625,7 +625,8 @@ const EditModal: React.FC<EditModalProps> = ({ job, employees, onClose, onSaved 
     deliveryDate:        job.deliveryDate ? new Date(job.deliveryDate).toISOString().split('T')[0] : '',
     estimatedHours:      job.estimatedHours ?? '',
     notes:               job.notes || '',
-    garmentFit:          job.garment?.fit || 'regular',
+    garmentFit:          job.garment?.fit || '',
+    garmentFitOther:     job.garment?.fitOther || '',
     specialInstructions: job.garment?.specialInstructions || '',
   });
 
@@ -709,7 +710,8 @@ const EditModal: React.FC<EditModalProps> = ({ job, employees, onClose, onSaved 
         estimatedHours: form.estimatedHours !== '' ? Number(form.estimatedHours) : undefined,
         notes:          form.notes,
         garment: {
-          fit:                 form.garmentFit,
+          fit:                 form.garmentFit || undefined,
+          fitOther:            form.garmentFit === 'other' ? (form.garmentFitOther || undefined) : undefined,
           specialInstructions: form.specialInstructions,
         },
       });
@@ -846,10 +848,15 @@ const EditModal: React.FC<EditModalProps> = ({ job, employees, onClose, onSaved 
                 <div className="jc-form-group">
                   <label>Fit</label>
                   <select name="garmentFit" value={form.garmentFit} onChange={handleChange}>
+                    <option value="">Fit</option>
                     {fitOptionsFor(form.garmentFit).map(o => (
                       <option key={o.value} value={o.value}>{o.label}</option>
                     ))}
                   </select>
+                  {form.garmentFit === 'other' && (
+                    <input type="text" name="garmentFitOther" value={form.garmentFitOther} maxLength={40}
+                      onChange={handleChange} placeholder="Type the fit" />
+                  )}
                 </div>
               </div>
 
@@ -1160,7 +1167,7 @@ const JobCards = () => {
                                 <h4 className="jc-section-title">Garment Details</h4>
                                 <div className="jc-info-grid">
                                   <div><span className="jc-info-label">Type</span><span>{j.garment?.type}</span></div>
-                                  <div><span className="jc-info-label">Fit</span><span>{fitLabel(j.garment?.fit) || '–'}</span></div>
+                                  <div><span className="jc-info-label">Fit</span><span>{fitLabel(j.garment?.fit, j.garment?.fitOther) || '–'}</span></div>
                                   <div><span className="jc-info-label">Quantity</span><span>{j.garment?.quantity}</span></div>
                                   <div><span className="jc-info-label">Priority</span><span className={`jc-priority-${j.priority}`}>{j.priority}</span></div>
                                   {j.garment?.fabric && (

@@ -1,18 +1,24 @@
 // Fit types for garments. Values are stored lower-case on the order / job card.
-// "loose" and "custom" are legacy values: still shown for old orders, but not
-// offered for new ones.
+// "other" is the free-text option (its text is stored in fitOther). "custom" is
+// a legacy value: still shown for old orders, but not offered for new ones.
 export const FIT_OPTIONS = [
   { value: 'slim', label: 'Slim Fit' },
   { value: 'regular', label: 'Regular Fit' },
+  { value: 'loose', label: 'Loose Fit' },
   { value: 'uncle', label: 'Uncle Fit' },
   { value: 'medium', label: 'Medium' },
+  { value: 'other', label: 'Other…' },
 ];
 
-const LEGACY_LABELS: Record<string, string> = { loose: 'Loose Fit', custom: 'Custom Fit' };
+export const FIT_OTHER_MAX = 40;
 
-export const fitLabel = (value?: string): string => {
+const LEGACY_LABELS: Record<string, string> = { custom: 'Custom Fit' };
+
+// Blank fit (or "other" with no text) prints nothing, never "undefined".
+export const fitLabel = (value?: string | null, other?: string | null): string => {
   if (!value) return '';
-  const v = value.toLowerCase();
+  const v = String(value).toLowerCase();
+  if (v === 'other') return (other || '').trim();
   const found = FIT_OPTIONS.find(o => o.value === v);
   if (found) return found.label;
   return LEGACY_LABELS[v] || value.charAt(0).toUpperCase() + value.slice(1);
@@ -26,3 +32,7 @@ export const fitOptionsFor = (current?: string) => {
     ? [...FIT_OPTIONS, { value: v, label: fitLabel(v) }]
     : FIT_OPTIONS;
 };
+
+// Returns an error message when "Other" is chosen without any text, else null.
+export const fitError = (fit?: string, other?: string, label = 'this item'): string | null =>
+  fit === 'other' && !(other || '').trim() ? `Please type the fit for ${label}` : null;

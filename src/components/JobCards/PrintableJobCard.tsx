@@ -76,7 +76,7 @@ const GARMENT_TYPE_HI: Record<string, string> = {
 };
 
 const FIT_HI: Record<string, string> = {
-  slim: 'स्लिम फिट', regular: 'रेगुलर फिट', uncle: 'अंकल फिट', medium: 'मीडियम', loose: 'ढीला', custom: 'कस्टम',
+  slim: 'स्लिम फिट', regular: 'रेगुलर फिट', uncle: 'अंकल फिट', medium: 'मीडियम', other: 'अन्य', loose: 'ढीला', custom: 'कस्टम',
 };
 
 export type Lang = 'en' | 'hi';
@@ -167,6 +167,7 @@ export interface PrintableJob {
     type?: string;
     quantity?: number;
     fit?: string;
+    fitOther?: string;
     accessories?: string[];
     specialInstructions?: string;
     measurements?: any;
@@ -240,7 +241,7 @@ const PrintableJobCard = React.forwardRef<HTMLDivElement, PrintableJobCardProps>
         </div>
         <div>
           <strong>{t.qty}:</strong> {job.garment?.quantity} &nbsp;
-          <strong>{t.fit}:</strong> {job.garment?.fit ? (lang === 'hi' ? (FIT_HI[job.garment.fit] || fitLabel(job.garment.fit)) : fitLabel(job.garment.fit)) : '—'}
+          <strong>{t.fit}:</strong> {fitLabel(job.garment?.fit, job.garment?.fitOther) ? (lang === 'hi' && job.garment?.fit !== 'other' ? (FIT_HI[job.garment!.fit!] || fitLabel(job.garment?.fit)) : fitLabel(job.garment?.fit, job.garment?.fitOther)) : '—'}
         </div>
         {job.garment?.accessories && job.garment.accessories.length > 0 && (
           <div><strong>{t.accessories}:</strong> {accessories.text}</div>

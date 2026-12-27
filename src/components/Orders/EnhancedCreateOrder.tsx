@@ -4,6 +4,7 @@ import SpecTypeInput, { MAX_SPEC_BUTTONS, hasSpec } from '../common/SpecTypeInpu
 import { useNavigate } from 'react-router-dom';
 import { Search, Plus, ShoppingBag, User, Check, Calendar, DollarSign, Ruler } from 'lucide-react';
 import FitSelect from './FitSelect';
+import { fitError } from '../../utils/fitTypes';
 import { apiService } from '../../services/api';
 import MeasurementGrid, { GridColumn, GridData, getGarmentBodyPart, setCatalogBodyParts } from './MeasurementGrid';
 import { validateTrialDate } from '../../utils/dateValidation';
@@ -161,7 +162,7 @@ interface Product {
   // Product-catalog picks (Category > Type > Variant + detailing/style options)
   catalogCategory?: string; catalogVariant?: string;
   selections?: Record<string, string[]>;
-  fit?: string;
+  fit?: string; fitOther?: string;
 }
 
 // Shape of GET /api/catalog (see Settings > Product Catalog)
@@ -188,7 +189,7 @@ interface PackageGarment {
   customerFabricDetails: { description: string; type: string; color: string; quantity: number };
   accessories: string[]; measurements: Record<string, number>; notes: string;
   imageUrl?: string;
-  fit?: string;
+  fit?: string; fitOther?: string;
 }
 
 interface Package {
@@ -417,7 +418,7 @@ const EnhancedCreateOrder: React.FC = () => {
       price: 0, quantity: 1, fabricSource: 'lounge', fabric: '', fabricUsed: 0,
       customerFabricDetails: { description: '', type: '', color: '', quantity: 0 },
       accessories: [], measurements: {}, specialInstructions: '', imageUrl: '',
-      catalogCategory: categoriesView[categoryKey]?.name, catalogVariant: '', selections: {}, fit: 'regular'
+      catalogCategory: categoriesView[categoryKey]?.name, catalogVariant: '', selections: {}, fit: ''
     };
     setProducts([...products, np]);
     setActiveProductType(productName);
@@ -487,7 +488,7 @@ const EnhancedCreateOrder: React.FC = () => {
         productName: name, productIco: g?.ico || '📦',
         fabricSource: 'lounge', fabric: '', fabricUsed: 0,
         customerFabricDetails: { description: '', type: '', color: '', quantity: 0 },
-        accessories: [], measurements: {}, notes: '', fit: 'regular'
+        accessories: [], measurements: {}, notes: '', fit: ''
       };
     });
     const pkg: Package = { id, price: pickerPrice, quantity: pickerQty, garments };
@@ -704,6 +705,9 @@ const EnhancedCreateOrder: React.FC = () => {
   };
 
   const handleSubmit = async () => {
+    const fitErr = products.map(p => p.category === 'ACCESSORIES' ? null : fitError(p.fit, p.fitOther, p.name || 'a product')).find(Boolean)
+      || packages.flatMap(p => p.garments).map(g => fitError(g.fit, g.fitOther, g.productName || 'a package garment')).find(Boolean);
+    if (fitErr) { setError(fitErr); return; }
     const qtyErr = products.map(p => quantityError(p.quantity, p.name || 'a product')).find(Boolean)
       || packages.map(p => quantityError(p.quantity, 'a package')).find(Boolean);
     if (qtyErr) { setError(qtyErr); return; }
@@ -732,7 +736,8 @@ const EnhancedCreateOrder: React.FC = () => {
                 .filter(([, values]) => values.length > 0)
                 .map(([group, values]) => ({ group, values }))
             }),
-            specialInstructions: p.specialInstructions || '', fit: p.category === 'ACCESSORIES' ? undefined : (p.fit || 'regular'),
+            specialInstructions: p.specialInstructions || '', fit: p.category === 'ACCESSORIES' ? undefined : (p.fit || undefined),
+            fitOther: p.category !== 'ACCESSORIES' && p.fit === 'other' ? (p.fitOther || '').trim() || undefined : undefined,
             fabricSource: p.fabricSource, accessories: p.accessories || [],
             imageUrl: p.imageUrl || '',
             measurementData: hasMeas
@@ -753,7 +758,8 @@ const EnhancedCreateOrder: React.FC = () => {
             const hasMeas = Object.values(gridMeas).some(v => v !== '' && v !== undefined);
             return {
               type: mapToGarmentType(g.productName), name: g.productName,
-              fit: PACKAGE_GARMENT_OPTIONS.find(o => o.name === g.productName)?.cat === 'Accessories' ? undefined : (g.fit || 'regular'),
+              fit: PACKAGE_GARMENT_OPTIONS.find(o => o.name === g.productName)?.cat === 'Accessories' ? undefined : (g.fit || undefined),
+              fitOther: g.fit === 'other' ? (g.fitOther || '').trim() || undefined : undefined,
               fabricSource: g.fabricSource, accessories: g.accessories || [],
               notes: g.notes || '', imageUrl: g.imageUrl || '',
               measurementData: hasMeas
@@ -1325,7 +1331,7 @@ const EnhancedCreateOrder: React.FC = () => {
                         </div>
                         <div className="space-y-4">
                           {gDef?.cat !== 'Accessories' && (
-                            <FitSelect value={garment.fit} onChange={v => updateGarment(pkg.id, garment.id, 'fit', v)} />
+                            <FitSelect value={garment.fit} other={garment.fitOther} onChange={v => updateGarment(pkg.id, garment.id, 'fit', v)} onOtherChange={v => updateGarment(pkg.id, garment.id, 'fitOther', v)} />
                           )}
                           {/* Fabric */}
                           {renderFabricForm(
@@ -1451,7 +1457,7 @@ const EnhancedCreateOrder: React.FC = () => {
                           </div>
                           {/* Fit (not for accessories) */}
                           {product.category !== 'ACCESSORIES' && (
-                            <FitSelect value={product.fit} onChange={v => updateProduct(product.id, 'fit', v)} />
+                            <FitSelect value={product.fit} other={product.fitOther} onChange={v => updateProduct(product.id, 'fit', v)} onOtherChange={v => updateProduct(product.id, 'fitOther', v)} />
                           )}
                           {/* Image */}
                           <div className="p-3 bg-purple-50 border-2 border-purple-200 rounded-lg">

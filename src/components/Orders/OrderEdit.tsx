@@ -3,7 +3,8 @@ import QuantityInput, { quantityError } from '../common/QuantityInput';
 import { useParams, useNavigate } from 'react-router-dom';
 import { apiService } from '../../services/api';
 import { validateTrialDate } from '../../utils/dateValidation';
-import { fitOptionsFor } from '../../utils/fitTypes';
+import { fitError } from '../../utils/fitTypes';
+import FitSelect from './FitSelect';
 import { getMeasurementFields, GARMENT_TYPE_GROUPS, ALL_GARMENT_TYPE_VALUES, resolveGarmentType } from '../../utils/garmentTypes';
 
 interface MeasurementData {
@@ -77,6 +78,7 @@ interface Order {
     category?: string;
     fabricName?: string;
     fit?: string;
+    fitOther?: string;
     style?: string;
     imageUrl?: string;
     measurements?: MeasurementData;
@@ -251,6 +253,10 @@ const OrderEdit: React.FC = () => {
     e.preventDefault();
     if (!order) return;
 
+    const fitErr = formData.garments.map((g: any) => g.category === 'accessory' ? null : fitError(g.fit, g.fitOther, g.name || 'a garment')).find(Boolean)
+      || formData.packages.flatMap((p: any) => p.garments || []).map((g: any) => fitError(g.fit, g.fitOther, g.name || 'a package garment')).find(Boolean);
+    if (fitErr) { setError(fitErr); return; }
+
     const qtyErr = formData.garments.map((g: any) => quantityError(g.quantity, g.name || 'a garment')).find(Boolean)
       || formData.packages.map((p: any) => quantityError(p.quantity, 'a package')).find(Boolean);
     if (qtyErr) { setError(qtyErr); return; }
@@ -350,6 +356,7 @@ const OrderEdit: React.FC = () => {
           category: g.category || 'garment',
           fabricName: g.fabricName || '',
           fit: g.fit || '',
+          fitOther: g.fit === 'other' ? (g.fitOther || '') : '',
           style: g.style || '',
           imageUrl: g.imageUrl || '',
           // keep the product-catalog picks (otherwise saving an edit would wipe them)
@@ -373,6 +380,7 @@ const OrderEdit: React.FC = () => {
             customerFabricDetails: g.customerFabricDetails,
             accessories: g.accessories || [],
             fit: g.fit || undefined,
+            fitOther: g.fit === 'other' ? (g.fitOther || undefined) : undefined,
             notes: g.notes || '',
             imageUrl: g.imageUrl || '',
             status: g.status,
@@ -403,7 +411,7 @@ const OrderEdit: React.FC = () => {
         specialInstructions: '',
         category: 'garment',
         fabricName: '',
-        fit: 'regular',
+        fit: '',
         style: '',
         imageUrl: ''
       }]
@@ -642,12 +650,10 @@ const OrderEdit: React.FC = () => {
                       </div>
                       <div>
                         <label className="block text-xs font-medium text-gray-700 mb-1">Fit</label>
-                        <select value={garment.fit || 'regular'}
-                          onChange={(e) => handleGarmentChange(index, 'fit', e.target.value)}
+                        <FitSelect compact value={garment.fit} other={garment.fitOther}
                           disabled={garment.category === 'accessory'}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm">
-                          {fitOptionsFor(garment.fit).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                        </select>
+                          onChange={(v) => handleGarmentChange(index, 'fit', v)}
+                          onOtherChange={(v) => handleGarmentChange(index, 'fitOther', v)} />
                       </div>
                       <div>
                         <label className="block text-xs font-medium text-gray-700 mb-1">Category</label>
@@ -829,11 +835,9 @@ const OrderEdit: React.FC = () => {
 
                             <div className="mb-2">
                               <label className="block text-xs font-medium text-gray-700 mb-1">Fit</label>
-                              <select value={g.fit || 'regular'}
-                                onChange={(e) => handlePackageGarmentChange(pkgIndex, gi, 'fit', e.target.value)}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm">
-                                {fitOptionsFor(g.fit).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                              </select>
+                              <FitSelect compact value={g.fit} other={g.fitOther}
+                                onChange={(v) => handlePackageGarmentChange(pkgIndex, gi, 'fit', v)}
+                                onOtherChange={(v) => handlePackageGarmentChange(pkgIndex, gi, 'fitOther', v)} />
                             </div>
 
                             <div className="mb-2">

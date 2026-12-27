@@ -21,6 +21,7 @@ interface Order {
     quantity: number;
     measurements?: any;
     fit?: string;
+    fitOther?: string;
     fabricSource: string;
     specialInstructions?: string;
     accessories?: string[];
@@ -102,7 +103,7 @@ const OrderDocuments: React.FC = () => {
       name: g.name || '',
       type: g.type || '',
       measurements: g.measurements || {},
-      fit: fitLabel(g.fit || 'regular')
+      fit: fitLabel(g.fit, g.fitOther)
     })) || [],
     notes: order.notes || ''
   };
@@ -117,6 +118,7 @@ const OrderDocuments: React.FC = () => {
       type: selectedGarment?.type || 'N/A',
       quantity: selectedGarment?.quantity,
       fit: selectedGarment?.fit,
+      fitOther: selectedGarment?.fitOther,
       accessories: selectedGarment?.accessories,
       specialInstructions: selectedGarment?.specialInstructions || '',
       measurements: selectedGarment?.measurements || {},
