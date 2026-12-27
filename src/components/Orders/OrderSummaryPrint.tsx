@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { useReactToPrint } from 'react-to-print';
+import { formatDateOnly } from '../../utils/dates';
 
 interface OrderSummaryPrintProps {
   orderData: {
@@ -127,7 +128,7 @@ const OrderSummaryPrint: React.FC<OrderSummaryPrintProps> = ({ orderData }) => {
 
             <div className="flex border border-black border-t-0">
               <div className="bg-gray-700 text-white px-3 py-1 font-bold" style={{ width: '40%' }}>Trial Date</div>
-              <div className="px-2 py-1 flex-1">{orderData.trialDate ? new Date(orderData.trialDate).toLocaleDateString() : ''}</div>
+              <div className="px-2 py-1 flex-1">{formatDateOnly(orderData.trialDate)}</div>
             </div>
             <div className="flex border border-black border-l-0 border-t-0">
               <div className="bg-gray-700 text-white px-3 py-1 font-bold" style={{ width: '50%' }}>Balance</div>
@@ -136,7 +137,7 @@ const OrderSummaryPrint: React.FC<OrderSummaryPrintProps> = ({ orderData }) => {
 
             <div className="flex border border-black border-t-0">
               <div className="bg-gray-700 text-white px-3 py-1 font-bold" style={{ width: '40%' }}>Delivery Date</div>
-              <div className="px-2 py-1 flex-1">{new Date(orderData.deliveryDate).toLocaleDateString()}</div>
+              <div className="px-2 py-1 flex-1">{formatDateOnly(orderData.deliveryDate)}</div>
             </div>
             <div className="flex border border-black border-l-0 border-t-0">
               <div className="bg-gray-700 text-white px-3 py-1 font-bold" style={{ width: '50%' }}>Advance</div>

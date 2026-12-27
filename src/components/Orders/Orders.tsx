@@ -11,6 +11,7 @@ import OrderStepper from './OrderStepper';
 import { apiService } from '../../services/api';
 import { useNotifications } from '../../contexts/NotificationContext';
 import './Orders.css';
+import { formatDateOnly, formatDateIST } from '../../utils/dates';
 
 const Orders = () => {
   const navigate = useNavigate();
@@ -515,11 +516,11 @@ const Orders = () => {
                       <div className="order-dates">
                         <div className="date-item">
                           <span className="date-label">Order Date:</span>
-                          <span>{formatDate(order.orderDate)}</span>
+                          <span>{formatDateIST(order.orderDate)}</span>
                         </div>
                         <div className="date-item">
                           <span className="date-label">Delivery:</span>
-                          <span>{formatDate(order.deliveryDate)}</span>
+                          <span>{formatDateOnly(order.deliveryDate)}</span>
                         </div>
                       </div>
                     </div>
@@ -640,8 +641,8 @@ const Orders = () => {
 
               <div className="detail-section">
                 <h4>Order Information</h4>
-                <p><strong>Order Date:</strong> {formatDate(selectedOrder.orderDate)}</p>
-                <p><strong>Delivery Date:</strong> {formatDate(selectedOrder.deliveryDate)}</p>
+                <p><strong>Order Date:</strong> {formatDateIST(selectedOrder.orderDate)}</p>
+                <p><strong>Delivery Date:</strong> {formatDateOnly(selectedOrder.deliveryDate)}</p>
                 <p><strong>Urgency:</strong> {selectedOrder.urgency}</p>
                 {selectedOrder.notes && (
                   <p><strong>Notes:</strong> {selectedOrder.notes}</p>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { fitLabel } from '../../utils/fitTypes';
 import DATOG_LOGO_DATA_URI from '../../assets/datogLogo';
+import { formatDateIST, formatDateOnly } from '../../utils/dates';
 
 const COLORS = {
   gold: '#c9900a',
@@ -117,10 +118,9 @@ interface InvoiceDocumentProps {
 
 const fmtMoney = (n?: number) => `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-const fmtDate = (d?: string) => {
-  if (!d) return '—';
-  return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-};
+// Invoice date is a moment in time (IST day); delivery / trial are date-only.
+const fmtDate = (d?: string) => formatDateIST(d, '—');
+const fmtDateOnly = (d?: string) => formatDateOnly(d, '—');
 
 const statusStyle = (status?: string) => {
   if (status === 'paid') return { ...COLORS.statusPaid, label: 'Paid' };
@@ -282,12 +282,12 @@ const InvoiceDocument = React.forwardRef<HTMLDivElement, InvoiceDocumentProps>((
         </div>
         <div>
           <div style={metaLabel}>Delivery Date</div>
-          <div style={metaValue}>{fmtDate(deliveryDate)}</div>
+          <div style={metaValue}>{fmtDateOnly(deliveryDate)}</div>
         </div>
         {order.trialDate && (
           <div>
             <div style={metaLabel}>Trial Date</div>
-            <div style={metaValue}>{fmtDate(order.trialDate)}</div>
+            <div style={metaValue}>{fmtDateOnly(order.trialDate)}</div>
           </div>
         )}
         <div style={{ textAlign: 'right' }}>

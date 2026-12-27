@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { apiService } from '../../services/api';
+import { istDateString } from '../../utils/dates';
 
 const PAYMENT_MODES: { value: string; label: string }[] = [
   { value: 'cash', label: 'Cash' },
@@ -10,7 +11,8 @@ const PAYMENT_MODES: { value: string; label: string }[] = [
   { value: 'card', label: 'Card' },
 ];
 
-const todayStr = () => new Date().toISOString().split('T')[0];
+// "today" in the business time zone (IST), not UTC
+const todayStr = () => istDateString(new Date());
 
 interface RecordInvoicePaymentModalProps {
   invoiceId: string;

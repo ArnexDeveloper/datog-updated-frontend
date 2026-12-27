@@ -5,6 +5,7 @@ import RecordPaymentModal from './RecordPaymentModal';
 import GenerateJobCardsModal from './GenerateJobCardsModal';
 import OrderActionsDropdown, { DropdownAction } from './OrderActionsDropdown';
 import OrderStatusPill, { ORDER_STATUS_META, ORDER_STATUS_KEYS } from './OrderStatusPill';
+import { formatDateOnly, formatDateIST } from '../../utils/dates';
 
 const OrdersNew = () => {
   const navigate = useNavigate();
@@ -311,9 +312,9 @@ const OrdersNew = () => {
                       {formatCurrency(order.payment?.total || 0)}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {formatDate(order.createdAt)}
+                      {formatDateIST(order.createdAt)}
                       {order.trialDate && (
-                        <div className="text-xs text-gray-400">Trial: {formatDate(order.trialDate)}</div>
+                        <div className="text-xs text-gray-400">Trial: {formatDateOnly(order.trialDate)}</div>
                       )}
                     </td>
                     <td className="px-4 py-4 whitespace-nowrap text-sm font-medium">

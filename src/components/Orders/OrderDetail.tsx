@@ -5,6 +5,7 @@ import { apiService } from '../../services/api';
 import { JobCardPrintPanel } from '../JobCards/PrintableJobCard';
 import RecordPaymentModal from './RecordPaymentModal';
 import { getOrderedFields } from './MeasurementGrid';
+import { formatDateOnly, formatDateIST, formatDateTimeIST } from '../../utils/dates';
 
 // Gender + body-part measurement chart, in exact spec order, 2-column grid
 // (left column first) — only rendered when the saved measurement has gender
@@ -219,16 +220,6 @@ const OrderDetail: React.FC = () => {
       urgent: 'bg-red-100 text-red-800 border-red-200'
     };
     return colors[urgency] || 'bg-gray-100 text-gray-800 border-gray-200';
-  };
-
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
   };
 
   const formatCurrency = (amount: number) => {
@@ -762,21 +753,21 @@ const OrderDetail: React.FC = () => {
             <div className="space-y-3">
               <div>
                 <span className="block text-sm font-medium text-gray-700">Order Date</span>
-                <span className="text-sm text-gray-900">{formatDate(order.orderDate)}</span>
+                <span className="text-sm text-gray-900">{formatDateIST(order.orderDate)}</span>
               </div>
               {order.trialDate && (
                 <div>
                   <span className="block text-sm font-medium text-gray-700">Trial Date</span>
-                  <span className="text-sm text-gray-900">{formatDate(order.trialDate)}</span>
+                  <span className="text-sm text-gray-900">{formatDateOnly(order.trialDate)}</span>
                 </div>
               )}
               <div>
                 <span className="block text-sm font-medium text-gray-700">Delivery Date</span>
-                <span className="text-sm text-gray-900">{formatDate(order.deliveryDate)}</span>
+                <span className="text-sm text-gray-900">{formatDateOnly(order.deliveryDate)}</span>
               </div>
               <div>
                 <span className="block text-sm font-medium text-gray-700">Last Updated</span>
-                <span className="text-sm text-gray-900">{formatDate(order.updatedAt)}</span>
+                <span className="text-sm text-gray-900">{formatDateTimeIST(order.updatedAt)}</span>
               </div>
             </div>
           </div>

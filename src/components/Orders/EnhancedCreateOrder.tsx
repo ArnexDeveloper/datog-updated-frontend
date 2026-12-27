@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { Search, Plus, ShoppingBag, User, Check, Calendar, DollarSign, Ruler } from 'lucide-react';
 import FitSelect from './FitSelect';
 import { fitError } from '../../utils/fitTypes';
+import { istDateString } from '../../utils/dates';
 import { pickSavedMeasurement } from '../../utils/measurementProfile';
 import { apiService } from '../../services/api';
 import MeasurementGrid, { GridColumn, GridData, getGarmentBodyPart, setCatalogBodyParts } from './MeasurementGrid';
@@ -249,10 +250,7 @@ const EnhancedCreateOrder: React.FC = () => {
   const [deliveryDateError, setDeliveryDateError] = useState('');
   const [trialDate, setTrialDate] = useState('');
   const [trialDateError, setTrialDateError] = useState('');
-  const todayStr = useMemo(() => {
-    const n = new Date();
-    return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
-  }, []);
+  const todayStr = useMemo(() => istDateString(new Date()), []); // business day (IST)
   const [advanceSplits, setAdvanceSplits] = useState<AdvanceSplit[]>([newAdvanceSplit()]);
   const advance = advanceSplits.reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
 

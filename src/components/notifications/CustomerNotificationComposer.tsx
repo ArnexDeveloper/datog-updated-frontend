@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { apiService } from "../../services/api";
+import { formatDateOnly } from '../../utils/dates';
 
 interface CustomerNotificationComposerProps {
   isOpen: boolean;
@@ -231,7 +232,7 @@ const CustomerNotificationComposer: React.FC<CustomerNotificationComposerProps> 
                     <div className="font-medium text-gray-800">{o.orderNumber}</div>
                     {pendingAction === "trial_reminder" && o.trialDate && (
                       <div className="text-xs text-gray-500">
-                        Trial: {new Date(o.trialDate).toLocaleDateString()}
+                        Trial: {formatDateOnly(o.trialDate)}
                       </div>
                     )}
                     {pendingAction === "payment_pending" && (

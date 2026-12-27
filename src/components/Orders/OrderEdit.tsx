@@ -7,6 +7,7 @@ import { fitError } from '../../utils/fitTypes';
 import { classifyBodyPart, isLowerName } from '../../utils/bodyPart';
 import FitSelect from './FitSelect';
 import { getMeasurementFields, GARMENT_TYPE_GROUPS, ALL_GARMENT_TYPE_VALUES, resolveGarmentType } from '../../utils/garmentTypes';
+import { dateOnlyString, istDateString } from '../../utils/dates';
 
 interface MeasurementData {
   _id?: string;
@@ -133,8 +134,8 @@ const OrderEdit: React.FC = () => {
       setFormData({
         status: orderData.status,
         urgency: orderData.urgency,
-        deliveryDate: new Date(orderData.deliveryDate).toISOString().split('T')[0],
-        trialDate: orderData.trialDate ? new Date(orderData.trialDate).toISOString().split('T')[0] : '',
+        deliveryDate: dateOnlyString(orderData.deliveryDate),
+        trialDate: dateOnlyString(orderData.trialDate),
         notes: orderData.notes || '',
         advance: orderData.payment.advance,
         garments: (orderData.garments || []).map((g: any) => ({
@@ -264,7 +265,7 @@ const OrderEdit: React.FC = () => {
 
     const trialErr = validateTrialDate(
       formData.trialDate,
-      order.orderDate ? new Date(order.orderDate).toISOString().split('T')[0] : '',
+      istDateString(order.orderDate),
       formData.deliveryDate
     );
     if (trialErr) { setError(trialErr); return; }
@@ -462,7 +463,7 @@ const OrderEdit: React.FC = () => {
 
   const minDate = new Date();
   minDate.setDate(minDate.getDate() + 1);
-  const orderDateStr = order.orderDate ? new Date(order.orderDate).toISOString().split('T')[0] : '';
+  const orderDateStr = istDateString(order.orderDate);
   const trialDateError = validateTrialDate(formData.trialDate, orderDateStr, formData.deliveryDate);
 
   return (

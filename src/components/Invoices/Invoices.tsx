@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { apiService } from '../../services/api';
 import OrderPicker from './OrderPicker';
 import './Invoices.css';
+import { formatDateIST } from '../../utils/dates';
 
 const STATUS_STYLE: Record<string, { bg: string; text: string; border: string; label: string }> = {
   paid: { bg: '#f0fdf4', text: '#15803d', border: '#22c55e', label: 'Paid' },
@@ -146,7 +147,7 @@ const Invoices = () => {
                   <td>{inv.invoiceNumber || inv._id?.slice(-6)}</td>
                   <td>{inv.order?.orderNumber || <span style={{ color: '#9ca3af' }}>Custom</span>}</td>
                   <td>{inv.customer?.name || (inv.walkInName ? `${inv.walkInName} (walk-in)` : '—')}</td>
-                  <td>{inv.invoiceDate ? new Date(inv.invoiceDate).toLocaleDateString('en-IN') : ''}</td>
+                  <td>{inv.invoiceDate ? formatDateIST(inv.invoiceDate) : ''}</td>
                   <td>₹{(inv.charges?.total ?? inv.order?.payment?.total ?? 0).toLocaleString('en-IN')}</td>
                   <td><StatusBadge status={inv.payment?.status} /></td>
                   <td>

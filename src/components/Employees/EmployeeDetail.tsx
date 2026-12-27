@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import CustomModal from './CustomModal';
 import { apiService } from '../../services/api';
 import { useNotifications } from '../../contexts/NotificationContext';
+import { formatDateOnly } from '../../utils/dates';
 
 interface Employee {
   _id: string;
@@ -318,7 +319,7 @@ const EmployeeDetail: React.FC<EmployeeDetailProps> = ({
                           </div>
                           <div className="job-dates">
                             <span className="delivery-date">
-                              Due: {formatDate(job.deliveryDate)}
+                              Due: {formatDateOnly(job.deliveryDate)}
                             </span>
                           </div>
                         </div>

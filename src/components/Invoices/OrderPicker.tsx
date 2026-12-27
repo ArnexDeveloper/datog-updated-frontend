@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { STATUS_COLORS } from '../../constants/dashboardColors';
+import { formatDateOnly } from '../../utils/dates';
 
 interface OrderOption {
   _id: string;
@@ -16,7 +17,7 @@ interface OrderPickerProps {
   onChange: (id: string) => void;
 }
 
-const fmtDate = (d?: string) => d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) : '—';
+const fmtDate = (d?: string) => formatDateOnly(d, '—');
 
 const OrderStatusPill: React.FC<{ status?: string }> = ({ status }) => {
   const s = STATUS_COLORS[status || 'pending'] || { bg: '#f1f5f9', text: '#64748b' };

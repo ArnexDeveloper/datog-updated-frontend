@@ -6,6 +6,7 @@ import CustomerPicker, { PickedCustomer } from '../Invoices/CustomerPicker';
 import { getOrderedFields } from '../Orders/MeasurementGrid';
 import PrintableJobCard, { SKIP_KEYS, T, Lang } from './PrintableJobCard';
 import './JobCards.css';
+import { formatDateOnly, dateOnlyString } from '../../utils/dates';
 
 // ── Blank job card: gender → upper/bottom garment lists ──────────────────────
 
@@ -622,7 +623,7 @@ const EditModal: React.FC<EditModalProps> = ({ job, employees, onClose, onSaved 
     status:              job.status || 'assigned',
     priority:            job.priority || 'medium',
     assignedTo:          job.assignedTo?._id || job.assignedTo || '',
-    deliveryDate:        job.deliveryDate ? new Date(job.deliveryDate).toISOString().split('T')[0] : '',
+    deliveryDate:        dateOnlyString(job.deliveryDate),
     estimatedHours:      job.estimatedHours ?? '',
     notes:               job.notes || '',
     garmentFit:          job.garment?.fit || '',
@@ -1141,7 +1142,7 @@ const JobCards = () => {
                           ))}
                         </select>
                       </td>
-                      <td>{j.deliveryDate ? new Date(j.deliveryDate).toLocaleDateString() : '–'}</td>
+                      <td>{j.deliveryDate ? formatDateOnly(j.deliveryDate) : '–'}</td>
                       <td>
                         <div className="jc-action-btns">
                           <button className="jc-btn-edit" onClick={() => setEditingJob(j)} title="Edit job card">
